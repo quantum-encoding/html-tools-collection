@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gantt Chart Builder</title>
+    <script src="https://unpkg.com/vis-timeline@7.7.3/standalone/umd/vis-timeline-graph2d.min.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, textarea {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        input[type="checkbox"] {
+            width: auto;
+            margin-left: 10px;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        #chart-container {
+            margin-top: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+            height: 600px;
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .preset-buttons button {
+            flex: 1;
+            min-width: 120px;
+        }
+        .vis-timeline {
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #00d9ff;
+        }
+        .vis-item {
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            border: 1px solid #00d9ff;
+            color: #0f0f23;
+            font-weight: bold;
+        }
+        .vis-item:hover {
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.8);
+        }
+        .vis-point {
+            background: #00d9ff;
+            border: 2px solid #00d9ff;
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.8);
+        }
+        .vis-axis {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00d9ff;
+        }
+        .vis-label {
+            color: #00d9ff;
+            text-shadow: 0 0 10px #00d9ff;
+        }
+        .vis-current-time {
+            background-color: #00d9ff;
+            width: 2px;
+        }
+        .vis-foreground {
+            fill: rgba(0, 217, 255, 0.1);
+        }
+        .progress-bar {
+            background: linear-gradient(90deg, #00d9ff 0%, #0099cc 100%);
+            height: 100%;
+            border-radius: 4px;
+        }
+        .error {
+            color: #ff0040;
+            text-shadow: 0 0 10px #ff0040;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Gantt Chart Builder</h1>
+        <div class="preset-buttons">
+            <button onclick="loadPreset()">Load Sample Project</button>
+            <button onclick="clearChart()">Clear Chart</button>
+            <button onclick="exportChart()">Export as PNG</button>
+        </div>
+        <form id="taskForm">
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="taskName">Task Name:</label>
+                    <input type="text" id="taskName" required>
+                </div>
+                <div class="form-group">
+                    <label for="startDate">Start Date:</label>
+                    <input type="date" id="startDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="endDate">End Date:</label>
+                    <input type="date" id="endDate" required>
+                </div>
+            </div>
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="progress">Progress (%):</label>
+                    <input type="number" id="progress" min="0" max="100" value="0">
+                </div>
+                <div class="form-group">
+                    <label for="dependencies">Dependencies (select multiple):</label>
+                    <select id="dependencies" multiple></select>
+                </div>
+                <div class="form-group">
+                    <label for="milestone">Milestone:</label>
+                    <input type="checkbox" id="milestone">
+                </div>
+            </div>
+            <button type="submit">Add Task</button>
+        </form>
+        <div id="errorMessage" class="error"></div>
+        <div id="chart-container"></div>
+    </div>
+    <script>
+        let taskId = 1;
+        let tasks = new vis.DataSet();
+        let timeline;
+
+        function initializeTimeline() {
+            let container = document.getElementById('chart-container');
+            let options = {
+                height: '100%',
+                start: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // 1 week ago
+                end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 1 month ahead
+                orientation: 'top',
+                editable: false,
+                stack: false,
+                showCurrentTime: true,
+                zoomMin: 1000 * 60 * 60 * 24, // 1 day
+                zoomMax: 1000 * 60 * 60 * 24 * 365, // 1 year
+                format: {
+                    minorLabels: {
+                        millisecond: 'SSS',
+                        second: 's',
+                        minute: 'HH:mm',
+                        hour: 'HH:mm',
+                        weekday: 'ddd D',
+                        day: 'D',
+                        week: 'w',
+                        month: 'MMM',
+                        year: 'YYYY'
+                    },
+                    majorLabels: {
+                        millisecond: 'HH:mm:ss',
+                        second: 'D MMMM HH:mm',
+                        minute: 'ddd D MMMM',
+                        hour: 'ddd D MMMM',
+                        weekday: 'MMMM YYYY',
+                        day: 'MMMM YYYY',
+                        week: 'MMMM YYYY',
+                        month: 'YYYY',
+                        year: ''
+                    }
+                }
+            };
+            timeline = new vis.Timeline(container, tasks, options);
+        }
+
+        function updateDependenciesSelect() {
+            let select = document.getElementById('dependencies');
+            select.innerHTML = '';
+            tasks.forEach(task => {
+                let option = document.createElement('option');
+                option.value = task.id;
+                option.textContent = task.content;
+                select.appendChild(option);
+            });
+        }
+
+        document.getElementById('taskForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            let name = document.getElementById('taskName').value;
+            let start = document.getElementById('startDate').value;
+            let end = document.getElementById('endDate').value;
+            let progress = parseInt(document.getElementById('progress').value) || 0;
+            let deps = Array.from(document.getElementById('dependencies').selectedOptions).map(opt => parseInt(opt.value));
+            let isMilestone = document.getElementById('milestone').checked;
+
+            if (!name || !start || !end) {
+                document.getElementById('errorMessage').textContent = 'Please fill in all required fields.';
+                return;
+            }
+
+            let task = {
+                id: taskId++,
+                content: name,
+                start: start,
+                end: end,
+                progress: progress,
+                depends: deps
+            };
+
+            if (isMilestone) {
+                task.type = 'point';
+                task.end = start; // Milestones have no duration
+            }
+
+            tasks.add(task);
+            updateDependenciesSelect();
+            document.getElementById('taskForm').reset();
+            document.getElementById('errorMessage').textContent = '';
+        });
+
+        function loadPreset() {
+            tasks.clear();
+            taskId = 1;
+            let presetTasks = [
+                { id: 1, content: 'Planning', start: '2023-10-01', end: '2023-10-05', progress: 100, depends: [] },
+                { id: 2, content: 'Design', start: '2023-10-06', end: '2023-10-15', progress: 80, depends: [1] },
+                { id: 3, content: 'Development', start: '2023-10-16', end: '2023-11-15', progress: 50, depends: [2] },
+                { id: 4, content: 'Testing', start: '2023-11-16', end: '2023-11-30', progress: 0, depends: [3] },
+                { id: 5, content: 'Launch', start: '2023-12-01', end: '2023-12-01', progress: 0, depends: [4], type: 'point' }
+            ];
+            presetTasks.forEach(task => tasks.add(task));
+            taskId = 6;
+            updateDependenciesSelect();
+        }
+
+        function clearChart() {
+            tasks.clear();
+            taskId = 1;
+            updateDependenciesSelect();
+        }
+
+        function exportChart() {
+            html2canvas(document.getElementById('chart-container'), {
+                backgroundColor: '#0f0f23',
+                scale: 2
+            }).then(canvas => {
+                let link = document.createElement('a');
+                link.download = 'gantt-chart.png';
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+
+        initializeTimeline();
+        updateDependenciesSelect();
+    </script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Age Calculator</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .results, .compare-results {
+            margin-top: 30px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+            text-shadow: 0 0 10px #00d9ff;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .preset-buttons button {
+            flex: 1;
+            min-width: 100px;
+        }
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            .preset-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Age Calculator</h1>
+        <div class="form-group">
+            <label for="birthdate">Birth Date:</label>
+            <input type="date" id="birthdate">
+        </div>
+        <div class="preset-buttons">
+            <button onclick="setPreset('2000-01-01')">Jan 1, 2000</button>
+            <button onclick="setPreset('1995-05-15')">May 15, 1995</button>
+            <button onclick="setPreset('1980-12-25')">Dec 25, 1980</button>
+        </div>
+        <button onclick="calculate()">Calculate Age</button>
+        <div id="results" class="results" style="display: none;"></div>
+        <div class="form-group">
+            <label for="compare-date">Compare with another birth date:</label>
+            <input type="date" id="compare-date">
+        </div>
+        <button onclick="compare()">Compare Ages</button>
+        <div id="compare-results" class="compare-results" style="display: none;"></div>
+        <button onclick="exportResults()">Export Results</button>
+    </div>
+    <script>
+        function getAgeDetails(birthDate, now = new Date()) {
+            let years = now.getFullYear() - birthDate.getFullYear();
+            let months = now.getMonth() - birthDate.getMonth();
+            let days = now.getDate() - birthDate.getDate();
+            if (days < 0) {
+                months--;
+                days += new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+            }
+            if (months < 0) {
+                years--;
+                months += 12;
+            }
+            let ageUpToDate = new Date(birthDate);
+            ageUpToDate.setFullYear(birthDate.getFullYear() + years);
+            ageUpToDate.setMonth(birthDate.getMonth() + months);
+            ageUpToDate.setDate(birthDate.getDate() + days);
+            let remainingMs = now - ageUpToDate;
+            let remainingSeconds = Math.floor(remainingMs / 1000);
+            let hours = Math.floor(remainingSeconds / 3600);
+            let minutes = Math.floor((remainingSeconds % 3600) / 60);
+            let seconds = remainingSeconds % 60;
+            return { years, months, days, hours, minutes, seconds };
+        }
+
+        function getZodiac(month, day) {
+            const signs = [
+                { sign: 'Capricorn', start: [12, 22], end: [1, 19] },
+                { sign: 'Aquarius', start: [1, 20], end: [2, 18] },
+                { sign: 'Pisces', start: [2, 19], end: [3, 20] },
+                { sign: 'Aries', start: [3, 21], end: [4, 19] },
+                { sign: 'Taurus', start: [4, 20], end: [5, 20] },
+                { sign: 'Gemini', start: [5, 21], end: [6, 20] },
+                { sign: 'Cancer', start: [6, 21], end: [7, 22] },
+                { sign: 'Leo', start: [7, 23], end: [8, 22] },
+                { sign: 'Virgo', start: [8, 23], end: [9, 22] },
+                { sign: 'Libra', start: [9, 23], end: [10, 22] },
+                { sign: 'Scorpio', start: [10, 23], end: [11, 21] },
+                { sign: 'Sagittarius', start: [11, 22], end: [12, 21] }
+            ];
+            for (let s of signs) {
+                if ((month === s.start[0] && day >= s.start[1]) || (month === s.end[0] && day <= s.end[1]) || (s.start[0] > s.end[0] && ((month === s.start[0] && day >= s.start[1]) || (month === s.end[0] && day <= s.end[1])))) {
+                    return s.sign;
+                }
+            }
+            return 'Unknown';
+        }
+
+        function getNextBirthday(birthDate, now = new Date()) {
+            let nextBirthday = new Date(now.getFullYear(), birthDate.getMonth(), birthDate.getDate());
+            if (nextBirthday < now) {
+                nextBirthday.setFullYear(now.getFullYear() + 1);
+            }
+            let diffMs = nextBirthday - now;
+            let diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+            return diffDays;
+        }
+
+        function calculate() {
+            const birthInput = document.getElementById('birthdate').value;
+            if (!birthInput) {
+                alert('Please select a birth date.');
+                return;
+            }
+            const birthDate = new Date(birthInput);
+            const now = new Date();
+            const age = getAgeDetails(birthDate, now);
+            const zodiac = getZodiac(birthDate.getMonth() + 1, birthDate.getDate());
+            const dayOfWeek = birthDate.toLocaleDateString('en-US', { weekday: 'long' });
+            const nextBirthdayDays = getNextBirthday(birthDate, now);
+            const totalDays = Math.floor((now - birthDate) / (1000 * 60 * 60 * 24));
+            const totalHours = Math.floor((now - birthDate) / (1000 * 60 * 60));
+            const totalSeconds = Math.floor((now - birthDate) / 1000);
+            document.getElementById('results').innerHTML = `
+                <h2>Age Details</h2>
+                <p><strong>Exact Age:</strong> ${age.years} years, ${age.months} months, ${age.days} days, ${age.hours} hours, ${age.minutes} minutes, ${age.seconds} seconds</p>
+                <p><strong>Multiple Formats:</strong></p>
+                <ul>
+                    <li>Total Days: ${totalDays}</li>
+                    <li>Total Hours: ${totalHours}</li>
+                    <li>Total Seconds: ${totalSeconds}</li>
+                </ul>
+                <p><strong>Next Birthday:</strong> ${nextBirthdayDays} days</p>
+                <p><strong>Zodiac Sign:</strong> ${zodiac}</p>
+                <p><strong>Day of Week Born:</strong> ${dayOfWeek}</p>
+            `;
+            document.getElementById('results').style.display = 'block';
+        }
+
+        function compare() {
+            const birthInput1 = document.getElementById('birthdate').value;
+            const birthInput2 = document.getElementById('compare-date').value;
+            if (!birthInput1 || !birthInput2) {
+                alert('Please select both birth dates.');
+                return;
+            }
+            const birthDate1 = new Date(birthInput1);
+            const birthDate2 = new Date(birthInput2);
+            const now = new Date();
+            const age1 = getAgeDetails(birthDate1, now);
+            const age2 = getAgeDetails(birthDate2, now);
+            const diffMs = Math.abs(birthDate1 - birthDate2);
+            const diffYears = Math.floor(diffMs / (1000 * 60 * 60 * 24 * 365.25));
+            const diffMonths = Math.floor((diffMs % (1000 * 60 * 60 * 24 * 365.25)) / (1000 * 60 * 60 * 24 * 30.4375));
+            const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24)) % 365;
+            const older = birthDate1 < birthDate2 ? 'First person' : 'Second person';
+            document.getElementById('compare-results').innerHTML = `
+                <h2>Age Comparison</h2>
+                <p><strong>First Person Age:</strong> ${age1.years} years, ${age1.months} months, ${age1.days} days</p>
+                <p><strong>Second Person Age:</strong> ${age2.years} years, ${age2.months} months, ${age2.days} days</p>
+                <p><strong>Age Difference:</strong> ${diffYears} years, ${diffMonths} months, ${diffDays} days</p>
+                <p><strong>Older Person:</strong> ${older}</p>
+            `;
+            document.getElementById('compare-results').style.display = 'block';
+        }
+
+        function setPreset(date) {
+            document.getElementById('birthdate').value = date;
+        }
+
+        function exportResults() {
+            const results = document.getElementById('results').innerText + '\n' + document.getElementById('compare-results').innerText;
+            if (!results.trim()) {
+                alert('No results to export.');
+                return;
+            }
+            navigator.clipboard.writeText(results).then(() => {
+                alert('Results copied to clipboard!');
+            }).catch(err => {
+                alert('Failed to copy: ' + err);
+            });
+        }
+    </script>
+</body>
+</html>

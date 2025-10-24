@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BMI & Health Calculator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        h2 {
+            color: #00d9ff;
+            text-shadow: 0 0 15px #00d9ff;
+            margin-top: 40px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        .results {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        .result-item {
+            margin-bottom: 10px;
+        }
+        .recommendations {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 217, 255, 0.1);
+            border-radius: 8px;
+            border: 1px solid #00d9ff;
+        }
+        #chart-container {
+            margin-top: 30px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+        }
+        .history {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        .history-item {
+            padding: 10px;
+            margin-bottom: 10px;
+            background: rgba(0, 217, 255, 0.1);
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .history-item button {
+            padding: 5px 10px;
+            background: linear-gradient(45deg, #ff0040, #cc0033);
+            color: #fff;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .preset-buttons button {
+            flex: 1;
+            min-width: 150px;
+        }
+        .toggle {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .toggle label {
+            margin-right: 10px;
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: #00d9ff;
+        }
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>BMI & Health Calculator</h1>
+        <div class="toggle">
+            <label for="units">Units:</label>
+            <label class="switch">
+                <input type="checkbox" id="units">
+                <span class="slider"></span>
+            </label>
+            <span id="unit-label">Metric (kg/cm)</span>
+        </div>
+        <div class="input-row">
+            <div class="form-group">
+                <label for="gender">Gender:</label>
+                <select id="gender">
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="age">Age (years):</label>
+                <input type="number" id="age" placeholder="e.g., 25" min="1" max="120">
+            </div>
+        </div>
+        <div class="input-row">
+            <div class="form-group">
+                <label for="weight">Weight (<span id="weight-unit">kg</span>):</label>
+                <input type="number" id="weight" placeholder="e.g., 70" step="0.1" min="1">
+            </div>
+            <div class="form-group">
+                <label for="height">Height (<span id="height-unit">cm</span>):</label>
+                <input type="number" id="height" placeholder="e.g., 175" step="0.1" min="1">
+            </div>
+        </div>
+        <div class="preset-buttons">
+            <button onclick="loadPreset('male', 25, 70, 175)">Male Adult</button>
+            <button onclick="loadPreset('female', 25, 60, 165)">Female Adult</button>
+            <button onclick="loadPreset('male', 12, 40, 150)">Teen Boy</button>
+            <button onclick="loadPreset('female', 12, 38, 148)">Teen Girl</button>
+        </div>
+        <button onclick="calculate()">Calculate BMI & Health Metrics</button>
+        <div class="results" id="results" style="display: none;">
+            <h2>Results</h2>
+            <div class="result-item"><strong>BMI:</strong> <span id="bmi"></span></div>
+            <div class="result-item"><strong>Category:</strong> <span id="category"></span></div>
+            <div class="result-item"><strong>BMR (kcal/day):</strong> <span id="bmr"></span></div>
+            <div class="result-item"><strong>Ideal Weight Range (<span id="ideal-unit"></span>):</strong> <span id="ideal-weight"></span></div>
+            <div class="recommendations" id="recommendations"></div>
+        </div>
+        <div id="chart-container">
+            <h2>BMI Visual Chart</h2>
+            <canvas id="bmiChart"></canvas>
+        </div>
+        <div class="history">
+            <h2>Calculation History</h2>
+            <button onclick="clearHistory()">Clear History</button>
+            <button onclick="exportHistory()">Export History (JSON)</button>
+            <div id="history-list"></div>
+        </div>
+    </div>
+    <script>
+        let history = JSON.parse(localStorage.getItem('bmiHistory')) || [];
+        let chart;
+
+        document.getElementById('units').addEventListener('change', function() {
+            const isMetric = !this.checked;
+            document.getElementById('unit-label').textContent = isMetric ? 'Metric (kg/cm)' : 'Imperial (lb/in)';
+            document.getElementById('weight-unit').textContent = isMetric ? 'kg' : 'lb';
+            document.getElementById('height-unit').textContent = isMetric ? 'cm' : 'in';
+            document.getElementById('ideal-unit').textContent = isMetric ? 'kg' : 'lb';
+        });
+
+        function loadPreset(gender, age, weight, height) {
+            document.getElementById('gender').value = gender;
+            document.getElementById('age').value = age;
+            document.getElementById('weight').value = weight;
+            document.getElementById('height').value = height;
+        }
+
+        function calculate() {
+            const gender = document.getElementById('gender').value;
+            const age = parseFloat(document.getElementById('age').value);
+            const weight = parseFloat(document.getElementById('weight').value);
+            const height = parseFloat(document.getElementById('height').value);
+            const isMetric = !document.getElementById('units').checked;
+
+            if (!age || !weight || !height) {
+                alert('Please fill in all fields.');
+                return;
+            }
+
+            let bmi, bmr, idealMin, idealMax;
+            if (isMetric) {
+                bmi = weight / ((height / 100) ** 2);
+                bmr = gender === 'male' ? 10 * weight + 6.25 * height - 5 * age + 5 : 10 * weight + 6.25 * height - 5 * age - 161;
+                idealMin = 18.5 * ((height / 100) ** 2);
+                idealMax = 24.9 * ((height / 100) ** 2);
+            } else {
+                bmi = (weight / (height ** 2)) * 703;
+                const weightKg = weight * 0.453592;
+                const heightCm = height * 2.54;
+                bmr = gender === 'male' ? 10 * weightKg + 6.25 * heightCm - 5 * age + 5 : 10 * weightKg + 6.25 * heightCm - 5 * age - 161;
+                idealMin = 18.5 * ((heightCm / 100) ** 2);
+                idealMax = 24.9 * ((heightCm / 100) ** 2);
+            }
+
+            let category, recommendation;
+            if (bmi < 18.5) {
+                category = 'Underweight';
+                recommendation = 'Consider gaining weight through a balanced diet and strength training. Consult a healthcare professional.';
+            } else if (bmi < 25) {
+                category = 'Normal';
+                recommendation = 'Maintain your healthy lifestyle with regular exercise and a nutritious diet.';
+            } else if (bmi < 30) {
+                category = 'Overweight';
+                recommendation = 'Focus on weight loss through diet and exercise. Aim for gradual changes.';
+            } else {
+                category = 'Obese';
+                recommendation = 'Seek professional medical advice for weight management. Consider lifestyle changes and possibly medical interventions.';
+            }
+
+            document.getElementById('bmi').textContent = bmi.toFixed(1);
+            document.getElementById('category').textContent = category;
+            document.getElementById('bmr').textContent = Math.round(bmr);
+            document.getElementById('ideal-weight').textContent = `${idealMin.toFixed(1)} - ${idealMax.toFixed(1)}`;
+            document.getElementById('recommendations').innerHTML = `<strong>Recommendation:</strong> ${recommendation}`;
+            document.getElementById('results').style.display = 'block';
+
+            updateChart(bmi);
+            saveToHistory(gender, age, weight, height, isMetric, bmi, category, bmr, idealMin, idealMax);
+        }
+
+        function updateChart(bmi) {
+            const ctx = document.getElementById('bmiChart').getContext('2d');
+            if (chart) chart.destroy();
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Underweight (<18.5)', 'Normal (18.5-24.9)', 'Overweight (25-29.9)', 'Obese (≥30)'],
+                    datasets: [{
+                        label: 'BMI Categories',
+                        data: [18.5, 24.9, 29.9, 35],
+                        backgroundColor: ['#00d9ff', '#00ff88', '#ffa500', '#ff0040'],
+                        borderColor: '#00d9ff',
+                        borderWidth: 1
+                    }, {
+                        label: 'Your BMI',
+                        data: [bmi < 18.5 ? bmi : 0, bmi >= 18.5 && bmi < 25 ? bmi : 0, bmi >= 25 && bmi < 30 ? bmi : 0, bmi >= 30 ? bmi : 0],
+                        backgroundColor: '#ffff00',
+                        borderColor: '#ffff00',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 40
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#00d9ff'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function saveToHistory(gender, age, weight, height, isMetric, bmi, category, bmr, idealMin, idealMax) {
+            const entry = { date: new Date().toISOString(), gender, age, weight, height, isMetric, bmi: bmi.toFixed(1), category, bmr, idealMin: idealMin.toFixed(1), idealMax: idealMax.toFixed(1) };
+            history.unshift(entry);
+            if (history.length > 10) history.pop();
+            localStorage.setItem('bmiHistory', JSON.stringify(history));
+            displayHistory();
+        }
+
+        function displayHistory() {
+            const list = document.getElementById('history-list');
+            list.innerHTML = '';
+            history.forEach((entry, index) => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                item.innerHTML = `
+                    <span>${entry.date.split('T')[0]} - BMI: ${entry.bmi} (${entry.category}) - BMR: ${entry.bmr}</span>
+                    <button onclick="deleteHistory(${index})">Delete</button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function deleteHistory(index) {
+            history.splice(index, 1);
+            localStorage.setItem('bmiHistory', JSON.stringify(history));
+            displayHistory();
+        }
+
+        function clearHistory() {
+            history = [];
+            localStorage.removeItem('bmiHistory');
+            displayHistory();
+        }
+
+        function exportHistory() {
+            const dataStr = JSON.stringify(history, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            const exportFileDefaultName = 'bmi_history.json';
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+        }
+
+        displayHistory();
+    </script>
+</body>
+</html>

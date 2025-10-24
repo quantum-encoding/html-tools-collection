@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scientific Calculator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.9.1/math.min.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .display {
+            margin-bottom: 20px;
+        }
+        #expression {
+            width: 100%;
+            padding: 15px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+            font-size: 1.2em;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+        }
+        #result {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 0, 0, 0.5);
+            color: #00d9ff;
+            font-family: inherit;
+            font-size: 1.5em;
+            box-sizing: border-box;
+            text-align: right;
+        }
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        button {
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            font-size: 1em;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .function-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+        }
+        .constant-btn {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+        }
+        .history {
+            margin-top: 30px;
+        }
+        .history h2 {
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 10px;
+        }
+        #history-list {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            padding: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            color: #00d9ff;
+        }
+        .history-item {
+            margin-bottom: 5px;
+            padding: 5px;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.3);
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .controls button {
+            flex: 1;
+        }
+        @media (max-width: 600px) {
+            .buttons {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Scientific Calculator</h1>
+        <div class="display">
+            <input type="text" id="expression" placeholder="Enter expression (e.g., sin(pi/2) + log(10))" />
+            <div id="result"></div>
+        </div>
+        <div class="controls">
+            <button id="calculate">Calculate (=)</button>
+            <button id="clear">Clear</button>
+            <button id="backspace">Backspace</button>
+            <button id="clear-history">Clear History</button>
+            <button id="export-history">Export History</button>
+        </div>
+        <div class="buttons">
+            <button class="function-btn" data-value="sin(">sin</button>
+            <button class="function-btn" data-value="cos(">cos</button>
+            <button class="function-btn" data-value="tan(">tan</button>
+            <button class="function-btn" data-value="asin(">asin</button>
+            <button class="function-btn" data-value="acos(">acos</button>
+            <button class="function-btn" data-value="atan(">atan</button>
+            <button class="function-btn" data-value="log(">log</button>
+            <button class="function-btn" data-value="ln(">ln</button>
+            <button class="function-btn" data-value="sqrt(">sqrt</button>
+            <button class="function-btn" data-value="^">^</button>
+            <button class="constant-btn" data-value="pi">π</button>
+            <button class="constant-btn" data-value="e">e</button>
+            <button data-value="7">7</button>
+            <button data-value="8">8</button>
+            <button data-value="9">9</button>
+            <button data-value="/">/</button>
+            <button data-value="4">4</button>
+            <button data-value="5">5</button>
+            <button data-value="6">6</button>
+            <button data-value="*">*</button>
+            <button data-value="1">1</button>
+            <button data-value="2">2</button>
+            <button data-value="3">3</button>
+            <button data-value="-">-</button>
+            <button data-value="0">0</button>
+            <button data-value=".">.</button>
+            <button data-value="(">(</button>
+            <button data-value=")">)</button>
+            <button data-value="+">+</button>
+        </div>
+        <div class="history">
+            <h2>Calculation History</h2>
+            <div id="history-list"></div>
+        </div>
+    </div>
+    <script>
+        const expressionInput = document.getElementById('expression');
+        const resultDiv = document.getElementById('result');
+        const historyList = document.getElementById('history-list');
+        let history = JSON.parse(localStorage.getItem('calcHistory')) || [];
+
+        function updateHistory() {
+            historyList.innerHTML = history.map(item => `<div class="history-item">${item.expr} = ${item.result}</div>`).join('');
+            localStorage.setItem('calcHistory', JSON.stringify(history));
+        }
+
+        function calculate() {
+            const expr = expressionInput.value.trim();
+            if (!expr) return;
+            try {
+                const result = math.evaluate(expr);
+                resultDiv.textContent = result;
+                history.unshift({ expr, result });
+                if (history.length > 50) history.pop(); // Limit to 50 items
+                updateHistory();
+            } catch (error) {
+                resultDiv.textContent = 'Error: ' + error.message;
+            }
+        }
+
+        function appendToExpression(value) {
+            expressionInput.value += value;
+            expressionInput.focus();
+        }
+
+        function clearExpression() {
+            expressionInput.value = '';
+            resultDiv.textContent = '';
+            expressionInput.focus();
+        }
+
+        function backspace() {
+            expressionInput.value = expressionInput.value.slice(0, -1);
+            expressionInput.focus();
+        }
+
+        function clearHistory() {
+            history = [];
+            updateHistory();
+        }
+
+        function exportHistory() {
+            const data = JSON.stringify(history, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'calculator_history.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.target === expressionInput) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    calculate();
+                } else if (e.key === 'Escape') {
+                    clearExpression();
+                } else if (e.key === 'Backspace' && !expressionInput.selectionStart) {
+                    // Allow normal backspace
+                } else if (!/^[a-zA-Z0-9+\-*/().^]$/.test(e.key) && !['Enter', 'Escape', 'Backspace'].includes(e.key)) {
+                    e.preventDefault();
+                }
+            }
+        });
+
+        document.querySelectorAll('button[data-value]').forEach(btn => {
+            btn.addEventListener('click', () => appendToExpression(btn.dataset.value));
+        });
+
+        document.getElementById('calculate').addEventListener('click', calculate);
+        document.getElementById('clear').addEventListener('click', clearExpression);
+        document.getElementById('backspace').addEventListener('click', backspace);
+        document.getElementById('clear-history').addEventListener('click', clearHistory);
+        document.getElementById('export-history').addEventListener('click', exportHistory);
+
+        updateHistory();
+        expressionInput.focus();
+    </script>
+</body>
+</html>

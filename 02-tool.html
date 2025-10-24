@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Line Graph Visualizer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-trendline@0.2.2"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, textarea {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        #chart-container {
+            margin-top: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+            position: relative;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        .color-preview {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            margin-left: 10px;
+            border-radius: 3px;
+            border: 1px solid #00d9ff;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .preset-buttons button {
+            flex: 1;
+            min-width: 150px;
+        }
+        .dataset {
+            border: 1px solid #00d9ff;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            background: rgba(0, 217, 255, 0.05);
+        }
+        .dataset h3 {
+            margin-top: 0;
+            color: #00d9ff;
+            text-shadow: 0 0 10px #00d9ff;
+        }
+        .remove-dataset {
+            background: linear-gradient(45deg, #ff006e, #cc0044);
+        }
+        .remove-dataset:hover {
+            box-shadow: 0 0 20px rgba(255, 0, 110, 0.8);
+        }
+        .zoom-reset {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            .input-row {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Line Graph Visualizer</h1>
+        <div class="preset-buttons">
+            <button onclick="loadPreset('sales')">Load Sales Data</button>
+            <button onclick="loadPreset('temperature')">Load Temperature Data</button>
+            <button onclick="loadPreset('stocks')">Load Stock Data</button>
+        </div>
+        <div id="datasets">
+            <!-- Datasets will be added here dynamically -->
+        </div>
+        <button onclick="addDataset()">Add Dataset</button>
+        <div class="form-group">
+            <label for="x-label">X-Axis Label:</label>
+            <input type="text" id="x-label" placeholder="e.g., Time">
+        </div>
+        <div class="form-group">
+            <label for="y-label">Y-Axis Label:</label>
+            <input type="text" id="y-label" placeholder="e.g., Value">
+        </div>
+        <button onclick="generateChart()">Generate Chart</button>
+        <button onclick="exportChart()">Export as PNG</button>
+        <div id="chart-container">
+            <button class="zoom-reset" onclick="resetZoom()">Reset Zoom</button>
+            <canvas id="lineChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        let chart = null;
+        let datasetCount = 0;
+
+        function addDataset() {
+            datasetCount++;
+            const datasetDiv = document.createElement('div');
+            datasetDiv.className = 'dataset';
+            datasetDiv.id = `dataset-${datasetCount}`;
+            datasetDiv.innerHTML = `
+                <h3>Dataset ${datasetCount}</h3>
+                <div class="input-row">
+                    <div>
+                        <label>Label:</label>
+                        <input type="text" id="label-${datasetCount}" placeholder="e.g., Dataset 1">
+                    </div>
+                    <div>
+                        <label>Color:</label>
+                        <input type="color" id="color-${datasetCount}" value="#00d9ff">
+                        <span class="color-preview" id="preview-${datasetCount}" style="background-color: #00d9ff;"></span>
+                    </div>
+                    <div>
+                        <label>Point Style:</label>
+                        <select id="pointStyle-${datasetCount}">
+                            <option value="circle">Circle</option>
+                            <option value="cross">Cross</option>
+                            <option value="rect">Rectangle</option>
+                            <option value="triangle">Triangle</option>
+                            <option value="star">Star</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Data (comma-separated values, e.g., 10,20,30):</label>
+                    <textarea id="data-${datasetCount}" placeholder="Enter data points"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="trendline-${datasetCount}" checked> Enable Trendline
+                    </label>
+                </div>
+                <button class="remove-dataset" onclick="removeDataset(${datasetCount})">Remove Dataset</button>
+            `;
+            document.getElementById('datasets').appendChild(datasetDiv);
+            document.getElementById(`color-${datasetCount}`).addEventListener('input', function() {
+                document.getElementById(`preview-${datasetCount}`).style.backgroundColor = this.value;
+            });
+        }
+
+        function removeDataset(id) {
+            const datasetDiv = document.getElementById(`dataset-${id}`);
+            if (datasetDiv) {
+                datasetDiv.remove();
+            }
+        }
+
+        function generateChart() {
+            const ctx = document.getElementById('lineChart').getContext('2d');
+            const datasets = [];
+            for (let i = 1; i <= datasetCount; i++) {
+                if (document.getElementById(`dataset-${i}`)) {
+                    const label = document.getElementById(`label-${i}`).value || `Dataset ${i}`;
+                    const color = document.getElementById(`color-${i}`).value;
+                    const dataStr = document.getElementById(`data-${i}`).value;
+                    const pointStyle = document.getElementById(`pointStyle-${i}`).value;
+                    const trendline = document.getElementById(`trendline-${i}`).checked;
+                    const data = dataStr.split(',').map(d => parseFloat(d.trim())).filter(d => !isNaN(d));
+                    if (data.length > 0) {
+                        datasets.push({
+                            label: label,
+                            data: data,
+                            borderColor: color,
+                            backgroundColor: color + '20',
+                            pointStyle: pointStyle,
+                            pointRadius: 5,
+                            pointHoverRadius: 8,
+                            fill: false,
+                            trendlineLinear: trendline ? {
+                                style: color,
+                                lineStyle: "dotted",
+                                width: 2
+                            } : false
+                        });
+                    }
+                }
+            }
+            if (chart) {
+                chart.destroy();
+            }
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array.from({length: Math.max(...datasets.map(d => d.data.length))}, (_, i) => i + 1),
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        zoom: {
+                            zoom: {
+                                wheel: {
+                                    enabled: true,
+                                },
+                                pinch: {
+                                    enabled: true
+                                },
+                                mode: 'xy',
+                            },
+                            pan: {
+                                enabled: true,
+                                mode: 'xy',
+                            },
+                        },
+                        legend: {
+                            labels: {
+                                color: '#00d9ff'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: document.getElementById('x-label').value || 'X-Axis',
+                                color: '#00d9ff'
+                            },
+                            ticks: {
+                                color: '#00d9ff'
+                            },
+                            grid: {
+                                color: '#00d9ff40'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: document.getElementById('y-label').value || 'Y-Axis',
+                                color: '#00d9ff'
+                            },
+                            ticks: {
+                                color: '#00d9ff'
+                            },
+                            grid: {
+                                color: '#00d9ff40'
+                            }
+                        }
+                    }
+                },
+                plugins: [ChartZoom, ChartTrendline]
+            });
+        }
+
+        function resetZoom() {
+            if (chart) {
+                chart.resetZoom();
+            }
+        }
+
+        function exportChart() {
+            if (chart) {
+                const link = document.createElement('a');
+                link.download = 'line-chart.png';
+                link.href = chart.toBase64Image();
+                link.click();
+            } else {
+                alert('Generate a chart first!');
+            }
+        }
+
+        function loadPreset(preset) {
+            // Clear existing datasets
+            document.getElementById('datasets').innerHTML = '';
+            datasetCount = 0;
+
+            if (preset === 'sales') {
+                addDataset();
+                document.getElementById('label-1').value = 'Q1 Sales';
+                document.getElementById('color-1').value = '#00d9ff';
+                document.getElementById('data-1').value = '120,150,180,200,220';
+                document.getElementById('pointStyle-1').value = 'circle';
+                document.getElementById('x-label').value = 'Quarters';
+                document.getElementById('y-label').value = 'Sales ($k)';
+                addDataset();
+                document.getElementById('label-2').value = 'Q2 Sales';
+                document.getElementById('color-2').value = '#ff006e';
+                document.getElementById('data-2').value = '130,160,190,210,230';
+                document.getElementById('pointStyle-2').value = 'rect';
+            } else if (preset === 'temperature') {
+                addDataset();
+                document.getElementById('label-1').value = 'City A';
+                document.getElementById('color-1').value = '#00d9ff';
+                document.getElementById('data-1').value = '15,18,22,25,28,30,32';
+                document.getElementById('pointStyle-1').value = 'triangle';
+                document.getElementById('x-label').value = 'Months';
+                document.getElementById('y-label').value = 'Temperature (°C)';
+                addDataset();
+                document.getElementById('label-2').value = 'City B';
+                document.getElementById('color-2').value = '#0099cc';
+                document.getElementById('data-2').value = '10,13,17,20,23,26,29';
+                document.getElementById('pointStyle-2').value = 'star';
+            } else if (preset === 'stocks') {
+                addDataset();
+                document.getElementById('label-1').value = 'Stock A';
+                document.getElementById('color-1').value = '#00d9ff';
+                document.getElementById('data-1').value = '100,105,110,115,120,125,130';
+                document.getElementById('pointStyle-1').value = 'cross';
+                document.getElementById('x-label').value = 'Days';
+                document.getElementById('y-label').value = 'Price ($)';
+                addDataset();
+                document.getElementById('label-2').value = 'Stock B';
+                document.getElementById('color-2').value = '#ffcc00';
+                document.getElementById('data-2').value = '95,100,105,110,115,120,125';
+                document.getElementById('pointStyle-2').value = 'circle';
+            }
+        }
+
+        // Add initial dataset
+        addDataset();
+    </script>
+</body>
+</html>

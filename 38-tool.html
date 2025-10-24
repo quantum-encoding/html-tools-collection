@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea, select {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .invoice-preview {
+            margin-top: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+            display: none;
+        }
+        .line-item {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        .line-item input {
+            flex: 1;
+        }
+        .remove-item {
+            background: linear-gradient(45deg, #ff0040, #cc0033);
+            color: white;
+        }
+        .totals {
+            text-align: right;
+            margin-top: 20px;
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        .logo-preview {
+            max-width: 100px;
+            max-height: 100px;
+            margin-top: 10px;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .preset-buttons button {
+            flex: 1;
+        }
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            .input-row {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Invoice Generator</h1>
+        
+        <div class="preset-buttons">
+            <button onclick="loadPreset('basic')">Basic Invoice</button>
+            <button onclick="loadPreset('consulting')">Consulting Invoice</button>
+            <button onclick="loadPreset('freelance')">Freelance Invoice</button>
+        </div>
+        
+        <form id="invoiceForm">
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="companyName">Company Name:</label>
+                    <input type="text" id="companyName" placeholder="Your Company">
+                </div>
+                <div class="form-group">
+                    <label for="companyAddress">Company Address:</label>
+                    <textarea id="companyAddress" placeholder="Company Address"></textarea>
+                </div>
+            </div>
+            
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="clientName">Client Name:</label>
+                    <input type="text" id="clientName" placeholder="Client Name">
+                </div>
+                <div class="form-group">
+                    <label for="clientAddress">Client Address:</label>
+                    <textarea id="clientAddress" placeholder="Client Address"></textarea>
+                </div>
+            </div>
+            
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="invoiceNumber">Invoice Number:</label>
+                    <input type="text" id="invoiceNumber" placeholder="INV-001">
+                </div>
+                <div class="form-group">
+                    <label for="invoiceDate">Invoice Date:</label>
+                    <input type="date" id="invoiceDate">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Logo Upload:</label>
+                <input type="file" id="logoUpload" accept="image/*">
+                <img id="logoPreview" class="logo-preview" style="display: none;">
+            </div>
+            
+            <h2>Line Items</h2>
+            <div id="lineItems">
+                <div class="line-item">
+                    <input type="text" placeholder="Description" class="description">
+                    <input type="number" placeholder="Qty" class="quantity" min="1">
+                    <input type="number" placeholder="Price" class="price" min="0" step="0.01">
+                    <button type="button" class="remove-item" onclick="removeLineItem(this)">Remove</button>
+                </div>
+            </div>
+            <button type="button" onclick="addLineItem()">Add Line Item</button>
+            
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="taxRate">Tax Rate (%):</label>
+                    <input type="number" id="taxRate" min="0" step="0.01" value="0">
+                </div>
+                <div class="form-group">
+                    <label for="discount">Discount (%):</label>
+                    <input type="number" id="discount" min="0" step="0.01" value="0">
+                </div>
+            </div>
+            
+            <button type="button" onclick="generateInvoice()">Generate Invoice</button>
+        </form>
+        
+        <div class="invoice-preview" id="invoicePreview">
+            <h2>Invoice Preview</h2>
+            <div id="invoiceContent"></div>
+            <div class="totals">
+                <div id="subtotal"></div>
+                <div id="taxAmount"></div>
+                <div id="discountAmount"></div>
+                <div id="total"></div>
+            </div>
+            <button onclick="exportToPDF()">Export to PDF</button>
+        </div>
+    </div>
+
+    <script>
+        let lineItemCount = 1;
+        const { jsPDF } = window.jspdf;
+
+        function addLineItem() {
+            const lineItems = document.getElementById('lineItems');
+            const newItem = document.createElement('div');
+            newItem.className = 'line-item';
+            newItem.innerHTML = `
+                <input type="text" placeholder="Description" class="description">
+                <input type="number" placeholder="Qty" class="quantity" min="1">
+                <input type="number" placeholder="Price" class="price" min="0" step="0.01">
+                <button type="button" class="remove-item" onclick="removeLineItem(this)">Remove</button>
+            `;
+            lineItems.appendChild(newItem);
+            lineItemCount++;
+        }
+
+        function removeLineItem(button) {
+            if (lineItemCount > 1) {
+                button.parentElement.remove();
+                lineItemCount--;
+            }
+        }
+
+        function loadPreset(type) {
+            const presets = {
+                basic: {
+                    companyName: 'Acme Corp',
+                    companyAddress: '123 Business St, City, State 12345',
+                    clientName: 'John Doe',
+                    clientAddress: '456 Client Ave, City, State 67890',
+                    invoiceNumber: 'INV-001',
+                    invoiceDate: new Date().toISOString().split('T')[0],
+                    lineItems: [
+                        { description: 'Service 1', quantity: 1, price: 100 },
+                        { description: 'Service 2', quantity: 2, price: 50 }
+                    ],
+                    taxRate: 10,
+                    discount: 0
+                },
+                consulting: {
+                    companyName: 'Tech Consultants Inc',
+                    companyAddress: '789 Tech Blvd, Tech City, State 98765',
+                    clientName: 'ABC Company',
+                    clientAddress: '321 Client Rd, Client City, State 54321',
+                    invoiceNumber: 'INV-002',
+                    invoiceDate: new Date().toISOString().split('T')[0],
+                    lineItems: [
+                        { description: 'Consulting Hours', quantity: 20, price: 150 },
+                        { description: 'Travel Expenses', quantity: 1, price: 500 }
+                    ],
+                    taxRate: 8.5,
+                    discount: 5
+                },
+                freelance: {
+                    companyName: 'Freelancer Name',
+                    companyAddress: 'Self-Employed, Remote',
+                    clientName: 'Startup XYZ',
+                    clientAddress: '999 Startup St, Innovation City, State 11111',
+                    invoiceNumber: 'INV-003',
+                    invoiceDate: new Date().toISOString().split('T')[0],
+                    lineItems: [
+                        { description: 'Design Work', quantity: 1, price: 800 },
+                        { description: 'Revisions', quantity: 3, price: 100 }
+                    ],
+                    taxRate: 0,
+                    discount: 10
+                }
+            };
+            const preset = presets[type];
+            document.getElementById('companyName').value = preset.companyName;
+            document.getElementById('companyAddress').value = preset.companyAddress;
+            document.getElementById('clientName').value = preset.clientName;
+            document.getElementById('clientAddress').value = preset.clientAddress;
+            document.getElementById('invoiceNumber').value = preset.invoiceNumber;
+            document.getElementById('invoiceDate').value = preset.invoiceDate;
+            document.getElementById('taxRate').value = preset.taxRate;
+            document.getElementById('discount').value = preset.discount;
+            
+            const lineItems = document.getElementById('lineItems');
+            lineItems.innerHTML = '';
+            preset.lineItems.forEach(item => {
+                const newItem = document.createElement('div');
+                newItem.className = 'line-item';
+                newItem.innerHTML = `
+                    <input type="text" placeholder="Description" class="description" value="${item.description}">
+                    <input type="number" placeholder="Qty" class="quantity" min="1" value="${item.quantity}">
+                    <input type="number" placeholder="Price" class="price" min="0" step="0.01" value="${item.price}">
+                    <button type="button" class="remove-item" onclick="removeLineItem(this)">Remove</button>
+                `;
+                lineItems.appendChild(newItem);
+            });
+            lineItemCount = preset.lineItems.length;
+        }
+
+        document.getElementById('logoUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById('logoPreview');
+                    img.src = e.target.result;
+                    img.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function generateInvoice() {
+            const companyName = document.getElementById('companyName').value;
+            const companyAddress = document.getElementById('companyAddress').value;
+            const clientName = document.getElementById('clientName').value;
+            const clientAddress = document.getElementById('clientAddress').value;
+            const invoiceNumber = document.getElementById('invoiceNumber').value;
+            const invoiceDate = document.getElementById('invoiceDate').value;
+            const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+            const discount = parseFloat(document.getElementById('discount').value) || 0;
+            
+            const lineItems = document.querySelectorAll('.line-item');
+            let subtotal = 0;
+            let itemsHTML = '<table style="width:100%; border-collapse: collapse;"><tr><th>Description</th><th>Qty</th><th>Price</th><th>Total</th></tr>';
+            
+            lineItems.forEach(item => {
+                const desc = item.querySelector('.description').value;
+                const qty = parseInt(item.querySelector('.quantity').value) || 0;
+                const price = parseFloat(item.querySelector('.price').value) || 0;
+                const total = qty * price;
+                subtotal += total;
+                itemsHTML += `<tr><td>${desc}</td><td>${qty}</td><td>$${price.toFixed(2)}</td><td>$${total.toFixed(2)}</td></tr>`;
+            });
+            itemsHTML += '</table>';
+            
+            const discountAmount = subtotal * (discount / 100);
+            const subtotalAfterDiscount = subtotal - discountAmount;
+            const taxAmount = subtotalAfterDiscount * (taxRate / 100);
+            const total = subtotalAfterDiscount + taxAmount;
+            
+            const invoiceContent = `
+                <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                    <div>
+                        <h3>${companyName}</h3>
+                        <p>${companyAddress.replace(/\n/g, '<br>')}</p>
+                    </div>
+                    <div id="logoInPreview"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                    <div>
+                        <h4>Bill To:</h4>
+                        <p>${clientName}</p>
+                        <p>${clientAddress.replace(/\n/g, '<br>')}</p>
+                    </div>
+                    <div>
+                        <p><strong>Invoice #: </strong>${invoiceNumber}</p>
+                        <p><strong>Date: </strong>${invoiceDate}</p>
+                    </div>
+                </div>
+                ${itemsHTML}
+            `;
+            
+            document.getElementById('invoiceContent').innerHTML = invoiceContent;
+            document.getElementById('subtotal').innerHTML = `<strong>Subtotal: $${subtotal.toFixed(2)}</strong>`;
+            document.getElementById('taxAmount').innerHTML = `<strong>Tax (${taxRate}%): $${taxAmount.toFixed(2)}</strong>`;
+            document.getElementById('discountAmount').innerHTML = `<strong>Discount (${discount}%): -$${discountAmount.toFixed(2)}</strong>`;
+            document.getElementById('total').innerHTML = `<strong>Total: $${total.toFixed(2)}</strong>`;
+            
+            const logoImg = document.getElementById('logoPreview');
+            if (logoImg.style.display !== 'none') {
+                const logoClone = logoImg.cloneNode(true);
+                logoClone.style.maxWidth = '100px';
+                logoClone.style.maxHeight = '100px';
+                document.getElementById('logoInPreview').appendChild(logoClone);
+            }
+            
+            document.getElementById('invoicePreview').style.display = 'block';
+        }
+
+        function exportToPDF() {
+            const doc = new jsPDF();
+            const invoiceContent = document.getElementById('invoiceContent');
+            const totals = document.querySelector('.totals');
+            
+            doc.setFont('Courier');
+            doc.setTextColor(0, 217, 255);
+            
+            let y = 20;
+            doc.setFontSize(16);
+            doc.text('Invoice', 20, y);
+            y += 20;
+            
+            // Company info
+            const companyName = document.getElementById('companyName').value;
+            const companyAddress = document.getElementById('companyAddress').value;
+            doc.setFontSize(12);
+            doc.text(companyName, 20, y);
+            y += 10;
+            companyAddress.split('\n').forEach(line => {
+                doc.text(line, 20, y);
+                y += 5;
+            });
+            y += 10;
+            
+            // Client info
+            const clientName = document.getElementById('clientName').value;
+            const clientAddress = document.getElementById('clientAddress').value;
+            const invoiceNumber = document.getElementById('invoiceNumber').value;
+            const invoiceDate = document.getElementById('invoiceDate').value;
+            doc.text(`Bill To: ${clientName}`, 20, y);
+            y += 10;
+            clientAddress.split('\n').forEach(line => {
+                doc.text(line, 20, y);
+                y += 5;
+            });
+            y += 10;
+            doc.text(`Invoice #: ${invoiceNumber}`, 120, y);
+            doc.text(`Date: ${invoiceDate}`, 120, y + 10);
+            y += 30;
+            
+            // Line items
+            doc.text('Description', 20, y);
+            doc.text('Qty', 100, y);
+            doc.text('Price', 130, y);
+            doc.text('Total', 160, y);
+            y += 10;
+            const lineItems = document.querySelectorAll('.line-item');
+            lineItems.forEach(item => {
+                const desc = item.querySelector('.description').value;
+                const qty = item.querySelector('.quantity').value;
+                const price = item.querySelector('.price').value;
+                const total = (qty * price).toFixed(2);
+                doc.text(desc, 20, y);
+                doc.text(qty, 100, y);
+                doc.text(`$${price}`, 130, y);
+                doc.text(`$${total}`, 160, y);
+                y += 10;
+            });
+            
+            // Totals
+            y += 10;
+            const subtotal = document.getElementById('subtotal').textContent.replace('Subtotal: ', '');
+            const taxAmount = document.getElementById('taxAmount').textContent.replace(/Tax \([^)]+\): /, '');
+            const discountAmount = document.getElementById('discountAmount').textContent.replace(/Discount \([^)]+\): /, '').replace('-', '');
+            const total = document.getElementById('total').textContent.replace('Total: ', '');
+            
+            doc.text(`Subtotal: ${subtotal}`, 130, y);
+            y += 10;
+            doc.text(`Tax: ${taxAmount}`, 130, y);
+            y += 10;
+            doc.text(`Discount: -${discountAmount}`, 130, y);
+            y += 10;
+            doc.text(`Total: ${total}`, 130, y);
+            
+            // Logo if present
+            const logoImg = document.getElementById('logoPreview');
+            if (logoImg.style.display !== 'none') {
+                doc.addImage(logoImg.src, 'JPEG', 150, 20, 40, 40);
+            }
+            
+            doc.save('invoice.pdf');
+        }
+        
+        // Initialize with basic preset
+        loadPreset('basic');
+    </script>
+</body>
+</html>

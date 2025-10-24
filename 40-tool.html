@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Habit Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        h2 {
+            color: #00d9ff;
+            text-shadow: 0 0 10px #00d9ff;
+            margin-top: 40px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .habit-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .habit-item {
+            background: rgba(0, 217, 255, 0.1);
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #00d9ff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .habit-item button {
+            padding: 5px 10px;
+        }
+        .calendar {
+            margin-top: 20px;
+        }
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+        .day {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .day:hover {
+            background: rgba(0, 217, 255, 0.2);
+        }
+        .day.completed {
+            background: #00d9ff;
+            color: #0f0f23;
+        }
+        .day.other-month {
+            opacity: 0.3;
+        }
+        .stats {
+            margin-top: 40px;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+        }
+        .reminders {
+            margin-top: 40px;
+        }
+        .reminder-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .reminder-item input[type="checkbox"] {
+            margin: 0;
+        }
+        .export-section {
+            margin-top: 40px;
+            text-align: center;
+        }
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            .calendar-grid {
+                grid-template-columns: repeat(7, 1fr);
+            }
+            .day {
+                padding: 5px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Habit Tracker</h1>
+
+        <div class="form-group">
+            <label for="habit-name">Add New Habit:</label>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="habit-name" placeholder="Habit name">
+                <button id="add-habit">Add Habit</button>
+            </div>
+        </div>
+
+        <div id="habit-list" class="habit-list"></div>
+
+        <h2>Calendar View</h2>
+        <div class="calendar">
+            <div class="calendar-header">
+                <button id="prev-month">&lt;</button>
+                <select id="month-select">
+                    <option value="0">January</option>
+                    <option value="1">February</option>
+                    <option value="2">March</option>
+                    <option value="3">April</option>
+                    <option value="4">May</option>
+                    <option value="5">June</option>
+                    <option value="6">July</option>
+                    <option value="7">August</option>
+                    <option value="8">September</option>
+                    <option value="9">October</option>
+                    <option value="10">November</option>
+                    <option value="11">December</option>
+                </select>
+                <input type="number" id="year-select" min="2000" max="2100">
+                <button id="next-month">&gt;</button>
+                <select id="habit-select"></select>
+            </div>
+            <div class="calendar-grid" id="calendar-grid"></div>
+        </div>
+
+        <div class="stats">
+            <h2>Statistics</h2>
+            <canvas id="stats-chart"></canvas>
+        </div>
+
+        <div class="reminders">
+            <h2>Today's Reminders</h2>
+            <div id="reminder-list"></div>
+        </div>
+
+        <div class="export-section">
+            <button id="export-data">Export Data</button>
+        </div>
+    </div>
+
+    <script>
+        let habits = JSON.parse(localStorage.getItem('habits')) || [];
+        let currentMonth = new Date().getMonth();
+        let currentYear = new Date().getFullYear();
+        let selectedHabit = null;
+        let chart = null;
+
+        // Preset data
+        if (habits.length === 0) {
+            habits = [
+                { id: 1, name: 'Exercise', dates: {}, streak: 0 },
+                { id: 2, name: 'Read 30 mins', dates: {}, streak: 0 },
+                { id: 3, name: 'Drink Water', dates: {}, streak: 0 }
+            ];
+            saveHabits();
+        }
+
+        function saveHabits() {
+            localStorage.setItem('habits', JSON.stringify(habits));
+        }
+
+        function updateHabitSelect() {
+            const select = document.getElementById('habit-select');
+            select.innerHTML = '<option value="">Select Habit</option>';
+            habits.forEach(habit => {
+                const option = document.createElement('option');
+                option.value = habit.id;
+                option.textContent = `${habit.name} (Streak: ${habit.streak})`;
+                select.appendChild(option);
+            });
+        }
+
+        function renderHabits() {
+            const list = document.getElementById('habit-list');
+            list.innerHTML = '';
+            habits.forEach(habit => {
+                const item = document.createElement('div');
+                item.className = 'habit-item';
+                item.innerHTML = `
+                    <span>${habit.name} - Streak: ${habit.streak}</span>
+                    <button onclick="deleteHabit(${habit.id})">Delete</button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function deleteHabit(id) {
+            habits = habits.filter(h => h.id !== id);
+            saveHabits();
+            renderHabits();
+            updateHabitSelect();
+            if (selectedHabit === id) selectedHabit = null;
+            renderCalendar();
+        }
+
+        function addHabit() {
+            const name = document.getElementById('habit-name').value.trim();
+            if (!name) return;
+            const id = Date.now();
+            habits.push({ id, name, dates: {}, streak: 0 });
+            saveHabits();
+            document.getElementById('habit-name').value = '';
+            renderHabits();
+            updateHabitSelect();
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+            if (!selectedHabit) return;
+
+            const habit = habits.find(h => h.id == selectedHabit);
+            if (!habit) return;
+
+            const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+            // Days of week
+            ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(day => {
+                const dayHeader = document.createElement('div');
+                dayHeader.textContent = day;
+                dayHeader.style.fontWeight = 'bold';
+                grid.appendChild(dayHeader);
+            });
+
+            // Empty cells
+            for (let i = 0; i < firstDay; i++) {
+                const empty = document.createElement('div');
+                empty.className = 'day other-month';
+                grid.appendChild(empty);
+            }
+
+            // Days
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayDiv = document.createElement('div');
+                dayDiv.className = 'day';
+                dayDiv.textContent = day;
+                const dateKey = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                if (habit.dates[dateKey]) {
+                    dayDiv.classList.add('completed');
+                }
+                dayDiv.onclick = () => toggleDay(dateKey);
+                grid.appendChild(dayDiv);
+            }
+
+            updateStreaks();
+        }
+
+        function toggleDay(dateKey) {
+            if (!selectedHabit) return;
+            const habit = habits.find(h => h.id == selectedHabit);
+            habit.dates[dateKey] = !habit.dates[dateKey];
+            saveHabits();
+            renderCalendar();
+            renderStats();
+        }
+
+        function updateStreaks() {
+            const today = new Date();
+            habits.forEach(habit => {
+                let streak = 0;
+                let date = new Date();
+                while (true) {
+                    const key = date.toISOString().split('T')[0];
+                    if (habit.dates[key]) {
+                        streak++;
+                        date.setDate(date.getDate() - 1);
+                    } else {
+                        break;
+                    }
+                }
+                habit.streak = streak;
+            });
+            saveHabits();
+            renderHabits();
+            updateHabitSelect();
+        }
+
+        function renderStats() {
+            const ctx = document.getElementById('stats-chart').getContext('2d');
+            if (chart) chart.destroy();
+            const labels = habits.map(h => h.name);
+            const data = habits.map(h => Object.keys(h.dates).filter(d => h.dates[d]).length);
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Completed Days',
+                        data,
+                        backgroundColor: 'rgba(0, 217, 255, 0.8)',
+                        borderColor: '#00d9ff',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    scales: {
+                        y: { beginAtZero: true, ticks: { color: '#00d9ff' } },
+                        x: { ticks: { color: '#00d9ff' } }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#00d9ff' } }
+                    }
+                }
+            });
+        }
+
+        function renderReminders() {
+            const list = document.getElementById('reminder-list');
+            list.innerHTML = '';
+            const today = new Date().toISOString().split('T')[0];
+            habits.forEach(habit => {
+                const item = document.createElement('div');
+                item.className = 'reminder-item';
+                item.innerHTML = `
+                    <input type="checkbox" id="remind-${habit.id}" ${habit.dates[today] ? 'checked' : ''} onchange="toggleReminder(${habit.id}, '${today}')">
+                    <label for="remind-${habit.id}">${habit.name}</label>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function toggleReminder(id, date) {
+            const habit = habits.find(h => h.id == id);
+            habit.dates[date] = !habit.dates[date];
+            saveHabits();
+            updateStreaks();
+            renderStats();
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(habits, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'habit-tracker-data.json';
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        document.getElementById('add-habit').onclick = addHabit;
+        document.getElementById('prev-month').onclick = () => {
+            currentMonth--;
+            if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear--;
+            }
+            document.getElementById('month-select').value = currentMonth;
+            document.getElementById('year-select').value = currentYear;
+            renderCalendar();
+        };
+        document.getElementById('next-month').onclick = () => {
+            currentMonth++;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear++;
+            }
+            document.getElementById('month-select').value = currentMonth;
+            document.getElementById('year-select').value = currentYear;
+            renderCalendar();
+        };
+        document.getElementById('month-select').onchange = (e) => {
+            currentMonth = parseInt(e.target.value);
+            renderCalendar();
+        };
+        document.getElementById('year-select').onchange = (e) => {
+            currentYear = parseInt(e.target.value);
+            renderCalendar();
+        };
+        document.getElementById('habit-select').onchange = (e) => {
+            selectedHabit = e.target.value;
+            renderCalendar();
+        };
+        document.getElementById('export-data').onclick = exportData;
+
+        // Initialize
+        document.getElementById('month-select').value = currentMonth;
+        document.getElementById('year-select').value = currentYear;
+        renderHabits();
+        updateHabitSelect();
+        renderStats();
+        renderReminders();
+    </script>
+</body>
+</html>

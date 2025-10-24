@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pie Chart Generator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        #chart-container {
+            margin-top: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+            position: relative;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        .color-preview {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            margin-left: 10px;
+            border-radius: 3px;
+            border: 1px solid #00d9ff;
+        }
+        .slice-list {
+            margin-top: 20px;
+        }
+        .slice-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            background: rgba(0, 217, 255, 0.1);
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .slice-item button {
+            padding: 5px 10px;
+            background: linear-gradient(45deg, #ff0040, #cc0033);
+        }
+        .controls {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .preset-buttons button {
+            flex: 1;
+        }
+        #chart-canvas {
+            transition: transform 0.3s ease;
+        }
+        #chart-canvas.three-d {
+            transform: perspective(1000px) rotateX(20deg) rotateY(-20deg);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Pie Chart Generator</h1>
+        
+        <div class="preset-buttons">
+            <button onclick="loadPreset('sample')">Load Sample Data</button>
+            <button onclick="clearAll()">Clear All</button>
+        </div>
+        
+        <div class="input-row">
+            <div class="form-group">
+                <label for="slice-label">Slice Label:</label>
+                <input type="text" id="slice-label" placeholder="e.g., Apples">
+            </div>
+            <div class="form-group">
+                <label for="slice-value">Value:</label>
+                <input type="number" id="slice-value" placeholder="e.g., 30" min="0">
+            </div>
+            <div class="form-group">
+                <label for="slice-color">Color:</label>
+                <input type="color" id="slice-color" value="#ff6384">
+                <span class="color-preview" id="color-preview"></span>
+            </div>
+        </div>
+        
+        <button onclick="addSlice()">Add Slice</button>
+        
+        <div class="slice-list" id="slice-list">
+            <!-- Slice items will be added here -->
+        </div>
+        
+        <div class="controls">
+            <label>
+                <input type="checkbox" id="three-d-toggle"> 3D Effect
+            </label>
+            <button onclick="generateChart()">Generate Chart</button>
+            <button onclick="exportChart()">Export as PNG</button>
+        </div>
+        
+        <div id="chart-container">
+            <canvas id="chart-canvas"></canvas>
+        </div>
+    </div>
+
+    <script>
+        let slices = [];
+        let chart = null;
+
+        // Update color preview
+        document.getElementById('slice-color').addEventListener('input', function() {
+            document.getElementById('color-preview').style.backgroundColor = this.value;
+        });
+        document.getElementById('color-preview').style.backgroundColor = document.getElementById('slice-color').value;
+
+        function addSlice() {
+            const label = document.getElementById('slice-label').value.trim();
+            const value = parseFloat(document.getElementById('slice-value').value);
+            const color = document.getElementById('slice-color').value;
+            
+            if (!label || isNaN(value) || value <= 0) {
+                alert('Please enter a valid label and positive value.');
+                return;
+            }
+            
+            slices.push({ label, value, color });
+            updateSliceList();
+            clearInputs();
+        }
+
+        function updateSliceList() {
+            const list = document.getElementById('slice-list');
+            list.innerHTML = '';
+            slices.forEach((slice, index) => {
+                const item = document.createElement('div');
+                item.className = 'slice-item';
+                item.innerHTML = `
+                    <span>${slice.label}: ${slice.value}</span>
+                    <span class="color-preview" style="background-color: ${slice.color};"></span>
+                    <button onclick="removeSlice(${index})">Remove</button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function removeSlice(index) {
+            slices.splice(index, 1);
+            updateSliceList();
+        }
+
+        function clearInputs() {
+            document.getElementById('slice-label').value = '';
+            document.getElementById('slice-value').value = '';
+            document.getElementById('slice-color').value = '#ff6384';
+            document.getElementById('color-preview').style.backgroundColor = '#ff6384';
+        }
+
+        function loadPreset(type) {
+            if (type === 'sample') {
+                slices = [
+                    { label: 'Apples', value: 30, color: '#ff6384' },
+                    { label: 'Bananas', value: 20, color: '#36a2eb' },
+                    { label: 'Cherries', value: 15, color: '#cc65fe' },
+                    { label: 'Dates', value: 35, color: '#ffce56' }
+                ];
+            }
+            updateSliceList();
+        }
+
+        function clearAll() {
+            slices = [];
+            updateSliceList();
+            if (chart) {
+                chart.destroy();
+                chart = null;
+            }
+        }
+
+        function generateChart() {
+            if (slices.length === 0) {
+                alert('Please add at least one slice.');
+                return;
+            }
+            
+            const ctx = document.getElementById('chart-canvas').getContext('2d');
+            
+            if (chart) {
+                chart.destroy();
+            }
+            
+            const threeD = document.getElementById('three-d-toggle').checked;
+            
+            chart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: slices.map(s => s.label),
+                    datasets: [{
+                        data: slices.map(s => s.value),
+                        backgroundColor: slices.map(s => s.color),
+                        borderColor: '#00d9ff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: '#00d9ff',
+                                font: {
+                                    family: 'Courier New'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((context.parsed / total) * 100).toFixed(2);
+                                    return `${context.label}: ${percentage}% (${context.parsed})`;
+                                }
+                            }
+                        }
+                    },
+                    rotation: threeD ? -0.5 * Math.PI : 0,
+                    animation: {
+                        animateRotate: true,
+                        animateScale: threeD
+                    }
+                }
+            });
+            
+            document.getElementById('chart-canvas').classList.toggle('three-d', threeD);
+        }
+
+        document.getElementById('three-d-toggle').addEventListener('change', generateChart);
+
+        function exportChart() {
+            if (!chart) {
+                alert('Please generate a chart first.');
+                return;
+            }
+            const canvas = document.getElementById('chart-canvas');
+            html2canvas(canvas).then(function(canvasImage) {
+                const link = document.createElement('a');
+                link.download = 'pie-chart.png';
+                link.href = canvasImage.toDataURL();
+                link.click();
+            });
+        }
+    </script>
+</body>
+</html>

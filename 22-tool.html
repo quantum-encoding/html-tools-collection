@@ -1,0 +1,287 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tip & Bill Splitter</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        input[type="radio"] {
+            margin-right: 5px;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .preset-buttons button {
+            flex: 1;
+            min-width: 150px;
+        }
+        .results {
+            margin-top: 30px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+            white-space: pre-line;
+            font-family: inherit;
+        }
+        .custom-inputs {
+            display: none;
+            margin-top: 20px;
+        }
+        .custom-inputs label {
+            display: block;
+            margin-bottom: 10px;
+        }
+        .custom-inputs input {
+            margin-bottom: 10px;
+        }
+        @media print {
+            body {
+                background: white;
+                color: black;
+            }
+            .container {
+                box-shadow: none;
+                border: none;
+            }
+            button {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Tip & Bill Splitter</h1>
+        <div class="preset-buttons">
+            <button id="preset1">Example: $100, 15%, 3 people</button>
+            <button id="preset2">Example: $50, 20%, 2 people</button>
+        </div>
+        <form id="splitter-form">
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="bill">Bill Subtotal:</label>
+                    <input type="number" id="bill" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label for="tip-percent">Tip Percentage:</label>
+                    <input type="number" id="tip-percent" step="0.1" min="0" max="100" required>
+                </div>
+            </div>
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="num-people">Number of People:</label>
+                    <input type="number" id="num-people" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="currency">Currency:</label>
+                    <select id="currency">
+                        <option value="USD">$ USD</option>
+                        <option value="EUR">€ EUR</option>
+                        <option value="GBP">£ GBP</option>
+                        <option value="JPY">¥ JPY</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Split Method:</label>
+                <input type="radio" name="split" value="equally" checked> Equally
+                <input type="radio" name="split" value="custom"> Custom (enter each person's bill amount)
+            </div>
+            <div class="form-group">
+                <label>Round Options:</label>
+                <input type="radio" name="round" value="none" checked> None
+                <input type="radio" name="round" value="up"> Round Up
+                <input type="radio" name="round" value="down"> Round Down
+                <input type="radio" name="round" value="nearest"> Round to Nearest
+            </div>
+            <div id="custom-inputs" class="custom-inputs"></div>
+            <button type="button" id="calculate">Calculate</button>
+            <button type="button" id="print">Print Receipt</button>
+        </form>
+        <div id="results" class="results"></div>
+    </div>
+    <script>
+        const currencySymbols = { USD: '$', EUR: '€', GBP: '£', JPY: '¥' };
+        const splitTypeRadios = document.querySelectorAll('input[name="split"]');
+        const numPeopleInput = document.getElementById('num-people');
+        const customInputsDiv = document.getElementById('custom-inputs');
+        const calculateBtn = document.getElementById('calculate');
+        const printBtn = document.getElementById('print');
+        const preset1 = document.getElementById('preset1');
+        const preset2 = document.getElementById('preset2');
+        const resultsDiv = document.getElementById('results');
+
+        splitTypeRadios.forEach(radio => {
+            radio.addEventListener('change', updateCustomInputs);
+        });
+        numPeopleInput.addEventListener('change', updateCustomInputs);
+        calculateBtn.addEventListener('click', calculate);
+        printBtn.addEventListener('click', () => window.print());
+        preset1.addEventListener('click', () => {
+            document.getElementById('bill').value = 100;
+            document.getElementById('tip-percent').value = 15;
+            document.getElementById('num-people').value = 3;
+            document.querySelector('input[name="split"][value="equally"]').checked = true;
+            updateCustomInputs();
+        });
+        preset2.addEventListener('click', () => {
+            document.getElementById('bill').value = 50;
+            document.getElementById('tip-percent').value = 20;
+            document.getElementById('num-people').value = 2;
+            document.querySelector('input[name="split"][value="equally"]').checked = true;
+            updateCustomInputs();
+        });
+
+        function updateCustomInputs() {
+            const splitType = document.querySelector('input[name="split"]:checked').value;
+            const numPeople = parseInt(numPeopleInput.value) || 0;
+            if (splitType === 'custom' && numPeople > 0) {
+                customInputsDiv.innerHTML = '';
+                for (let i = 1; i <= numPeople; i++) {
+                    const label = document.createElement('label');
+                    label.textContent = `Person ${i} bill amount:`;
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.step = '0.01';
+                    input.id = `person-${i}`;
+                    input.required = true;
+                    customInputsDiv.appendChild(label);
+                    customInputsDiv.appendChild(input);
+                }
+                customInputsDiv.style.display = 'block';
+            } else {
+                customInputsDiv.style.display = 'none';
+            }
+        }
+
+        function calculate() {
+            const bill = parseFloat(document.getElementById('bill').value);
+            const tipPercent = parseFloat(document.getElementById('tip-percent').value);
+            const numPeople = parseInt(document.getElementById('num-people').value);
+            const splitType = document.querySelector('input[name="split"]:checked').value;
+            const roundOption = document.querySelector('input[name="round"]:checked').value;
+            const currency = document.getElementById('currency').value;
+            const symbol = currencySymbols[currency];
+
+            if (isNaN(bill) || isNaN(tipPercent) || isNaN(numPeople)) {
+                resultsDiv.textContent = 'Please fill in all required fields.';
+                return;
+            }
+
+            let receipt = `Receipt Preview\n`;
+            receipt += `================\n`;
+            receipt += `Bill Subtotal: ${symbol}${bill.toFixed(2)}\n`;
+            receipt += `Tip (${tipPercent}%): ${symbol}${(bill * tipPercent / 100).toFixed(2)}\n`;
+            receipt += `Total with Tip: ${symbol}${(bill + bill * tipPercent / 100).toFixed(2)}\n`;
+            receipt += `Number of People: ${numPeople}\n`;
+            receipt += `Split Method: ${splitType === 'equally' ? 'Equally' : 'Custom'}\n`;
+            receipt += `Round Option: ${roundOption === 'none' ? 'None' : roundOption.charAt(0).toUpperCase() + roundOption.slice(1)}\n`;
+            receipt += `\nBreakdown:\n`;
+
+            if (splitType === 'equally') {
+                const totalWithTip = bill + bill * tipPercent / 100;
+                let perPerson = totalWithTip / numPeople;
+                perPerson = applyRound(perPerson, roundOption);
+                for (let i = 1; i <= numPeople; i++) {
+                    receipt += `Person ${i}: ${symbol}${perPerson.toFixed(2)}\n`;
+                }
+            } else {
+                let totalPaid = 0;
+                for (let i = 1; i <= numPeople; i++) {
+                    const personBill = parseFloat(document.getElementById(`person-${i}`).value);
+                    if (isNaN(personBill)) {
+                        resultsDiv.textContent = 'Please fill in all custom amounts.';
+                        return;
+                    }
+                    const personTip = personBill * tipPercent / 100;
+                    let personTotal = personBill + personTip;
+                    personTotal = applyRound(personTotal, roundOption);
+                    receipt += `Person ${i}: Bill ${symbol}${personBill.toFixed(2)} + Tip ${symbol}${personTip.toFixed(2)} = ${symbol}${personTotal.toFixed(2)}\n`;
+                    totalPaid += personTotal;
+                }
+                receipt += `\nTotal Paid: ${symbol}${totalPaid.toFixed(2)}\n`;
+            }
+
+            resultsDiv.textContent = receipt;
+        }
+
+        function applyRound(amount, option) {
+            if (option === 'none') return amount;
+            if (option === 'up') return Math.ceil(amount);
+            if (option === 'down') return Math.floor(amount);
+            if (option === 'nearest') return Math.round(amount);
+            return amount;
+        }
+    </script>
+</body>
+</html>
+```

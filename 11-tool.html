@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea, select {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        #qr-container {
+            margin-top: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+        }
+        .qr-item {
+            text-align: center;
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        .color-preview {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            margin-left: 10px;
+            border-radius: 3px;
+            border: 1px solid #00d9ff;
+        }
+        .type-inputs {
+            display: none;
+        }
+        .type-inputs.active {
+            display: block;
+        }
+        .bulk-input {
+            display: none;
+        }
+        .bulk-input.active {
+            display: block;
+        }
+        canvas {
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .preset-buttons button {
+            flex: 1;
+            min-width: 120px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>QR Code Generator</h1>
+        
+        <div class="preset-buttons">
+            <button onclick="setPreset('url')">URL</button>
+            <button onclick="setPreset('text')">Text</button>
+            <button onclick="setPreset('wifi')">WiFi</button>
+            <button onclick="setPreset('email')">Email</button>
+            <button onclick="setPreset('phone')">Phone</button>
+            <button onclick="setPreset('bulk')">Bulk Generate</button>
+        </div>
+        
+        <form id="qr-form">
+            <div class="form-group">
+                <label for="qr-type">QR Type:</label>
+                <select id="qr-type" onchange="toggleTypeInputs()">
+                    <option value="url">URL</option>
+                    <option value="text">Text</option>
+                    <option value="wifi">WiFi</option>
+                    <option value="email">Email</option>
+                    <option value="phone">Phone</option>
+                </select>
+            </div>
+            
+            <div id="url-inputs" class="type-inputs active">
+                <div class="form-group">
+                    <label for="url">URL:</label>
+                    <input type="url" id="url" placeholder="https://example.com" value="https://example.com">
+                </div>
+            </div>
+            
+            <div id="text-inputs" class="type-inputs">
+                <div class="form-group">
+                    <label for="text">Text:</label>
+                    <textarea id="text" placeholder="Enter your text here" rows="4"></textarea>
+                </div>
+            </div>
+            
+            <div id="wifi-inputs" class="type-inputs">
+                <div class="input-row">
+                    <div class="form-group">
+                        <label for="ssid">SSID:</label>
+                        <input type="text" id="ssid" placeholder="Network Name">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password:</label>
+                        <input type="password" id="password" placeholder="Password">
+                    </div>
+                    <div class="form-group">
+                        <label for="encryption">Encryption:</label>
+                        <select id="encryption">
+                            <option value="WPA">WPA</option>
+                            <option value="WEP">WEP</option>
+                            <option value="nopass">No Password</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="email-inputs" class="type-inputs">
+                <div class="input-row">
+                    <div class="form-group">
+                        <label for="email">Email:</label>
+                        <input type="email" id="email" placeholder="example@email.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="subject">Subject:</label>
+                        <input type="text" id="subject" placeholder="Subject">
+                    </div>
+                    <div class="form-group">
+                        <label for="body">Body:</label>
+                        <textarea id="body" placeholder="Email body" rows="2"></textarea>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="phone-inputs" class="type-inputs">
+                <div class="form-group">
+                    <label for="phone">Phone Number:</label>
+                    <input type="tel" id="phone" placeholder="+1234567890">
+                </div>
+            </div>
+            
+            <div id="bulk-inputs" class="bulk-input">
+                <div class="form-group">
+                    <label for="bulk-data">Bulk Data (one per line):</label>
+                    <textarea id="bulk-data" placeholder="URL1&#10;URL2&#10;Text1&#10;..." rows="8"></textarea>
+                </div>
+            </div>
+            
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="size">Size:</label>
+                    <input type="number" id="size" value="256" min="128" max="512">
+                </div>
+                <div class="form-group">
+                    <label for="fg-color">Foreground Color:</label>
+                    <input type="color" id="fg-color" value="#000000">
+                    <span class="color-preview" id="fg-preview"></span>
+                </div>
+                <div class="form-group">
+                    <label for="bg-color">Background Color:</label>
+                    <input type="color" id="bg-color" value="#ffffff">
+                    <span class="color-preview" id="bg-preview"></span>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="logo">Logo (optional):</label>
+                <input type="file" id="logo" accept="image/*">
+            </div>
+            
+            <button type="button" onclick="generateQR()">Generate QR Code</button>
+            <button type="button" onclick="downloadQR()">Download All</button>
+        </form>
+        
+        <div id="qr-container"></div>
+    </div>
+
+    <script>
+        let qrCodes = [];
+        
+        function setPreset(type) {
+            document.getElementById('qr-type').value = type === 'bulk' ? 'url' : type;
+            toggleTypeInputs();
+            if (type === 'bulk') {
+                document.getElementById('bulk-inputs').classList.add('active');
+                document.getElementById('url-inputs').classList.remove('active');
+                document.getElementById('text-inputs').classList.remove('active');
+                document.getElementById('wifi-inputs').classList.remove('active');
+                document.getElementById('email-inputs').classList.remove('active');
+                document.getElementById('phone-inputs').classList.remove('active');
+            } else {
+                document.getElementById('bulk-inputs').classList.remove('active');
+            }
+        }
+        
+        function toggleTypeInputs() {
+            const type = document.getElementById('qr-type').value;
+            document.querySelectorAll('.type-inputs').forEach(el => el.classList.remove('active'));
+            document.getElementById(type + '-inputs').classList.add('active');
+        }
+        
+        function generateData() {
+            const type = document.getElementById('qr-type').value;
+            let data = '';
+            if (type === 'url') {
+                data = document.getElementById('url').value;
+            } else if (type === 'text') {
+                data = document.getElementById('text').value;
+            } else if (type === 'wifi') {
+                const ssid = document.getElementById('ssid').value;
+                const password = document.getElementById('password').value;
+                const encryption = document.getElementById('encryption').value;
+                data = `WIFI:T:${encryption};S:${ssid};P:${password};;`;
+            } else if (type === 'email') {
+                const email = document.getElementById('email').value;
+                const subject = document.getElementById('subject').value;
+                const body = document.getElementById('body').value;
+                data = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            } else if (type === 'phone') {
+                data = `tel:${document.getElementById('phone').value}`;
+            }
+            return data;
+        }
+        
+        function generateQR() {
+            const container = document.getElementById('qr-container');
+            container.innerHTML = '';
+            qrCodes = [];
+            
+            const size = parseInt(document.getElementById('size').value);
+            const fgColor = document.getElementById('fg-color').value;
+            const bgColor = document.getElementById('bg-color').value;
+            const logoInput = document.getElementById('logo');
+            
+            if (document.getElementById('bulk-inputs').classList.contains('active')) {
+                const bulkData = document.getElementById('bulk-data').value.split('\n').filter(line => line.trim());
+                bulkData.forEach(data => {
+                    if (data.trim()) {
+                        createQR(data.trim(), size, fgColor, bgColor, logoInput.files[0], container);
+                    }
+                });
+            } else {
+                const data = generateData();
+                if (data) {
+                    createQR(data, size, fgColor, bgColor, logoInput.files[0], container);
+                }
+            }
+        }
+        
+        function createQR(data, size, fgColor, bgColor, logoFile, container) {
+            const div = document.createElement('div');
+            div.className = 'qr-item';
+            container.appendChild(div);
+            
+            const canvas = document.createElement('canvas');
+            div.appendChild(canvas);
+            
+            QRCode.toCanvas(canvas, data, {
+                width: size,
+                height: size,
+                color: {
+                    dark: fgColor,
+                    light: bgColor
+                }
+            }, function (error) {
+                if (error) console.error(error);
+                else {
+                    if (logoFile) {
+                        addLogoToCanvas(canvas, logoFile);
+                    }
+                    qrCodes.push(canvas);
+                }
+            });
+        }
+        
+        function addLogoToCanvas(canvas, logoFile) {
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+            img.onload = function() {
+                const logoSize = canvas.width * 0.2;
+                const x = (canvas.width - logoSize) / 2;
+                const y = (canvas.height - logoSize) / 2;
+                ctx.drawImage(img, x, y, logoSize, logoSize);
+            };
+            img.src = URL.createObjectURL(logoFile);
+        }
+        
+        function downloadQR() {
+            if (qrCodes.length === 0) return;
+            
+            if (qrCodes.length === 1) {
+                const link = document.createElement('a');
+                link.download = 'qrcode.png';
+                link.href = qrCodes[0].toDataURL();
+                link.click();
+            } else {
+                // For bulk, download as zip or individual files
+                qrCodes.forEach((canvas, index) => {
+                    const link = document.createElement('a');
+                    link.download = `qrcode_${index + 1}.png`;
+                    link.href = canvas.toDataURL();
+                    link.click();
+                });
+            }
+        }
+        
+        // Update color previews
+        document.getElementById('fg-color').addEventListener('input', function() {
+            document.getElementById('fg-preview').style.backgroundColor = this.value;
+        });
+        document.getElementById('bg-color').addEventListener('input', function() {
+            document.getElementById('bg-preview').style.backgroundColor = this.value;
+        });
+        
+        // Initialize color previews
+        document.getElementById('fg-preview').style.backgroundColor = document.getElementById('fg-color').value;
+        document.getElementById('bg-preview').style.backgroundColor = document.getElementById('bg-color').value;
+    </script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Collaborative Whiteboard</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        input[type="color"] {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            cursor: pointer;
+        }
+        input[type="file"] {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border: 1px solid #00d9ff;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            cursor: crosshair;
+        }
+        .tool-selected {
+            background: linear-gradient(45deg, #0099cc, #00d9ff);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Collaborative Whiteboard</h1>
+        <div class="toolbar">
+            <button id="pencil" class="tool-selected">Pencil</button>
+            <button id="eraser">Eraser</button>
+            <button id="text">Text</button>
+            <button id="rectangle">Rectangle</button>
+            <button id="circle">Circle</button>
+            <button id="line">Line</button>
+            <input type="color" id="colorPicker" value="#00d9ff">
+            <button id="gridToggle">Toggle Grid</button>
+            <button id="clear">Clear</button>
+            <button id="save">Save as PNG</button>
+            <input type="file" id="imageUpload" accept="image/*">
+        </div>
+        <canvas id="whiteboard"></canvas>
+    </div>
+    <script>
+        const canvas = document.getElementById('whiteboard');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        let tool = 'pencil';
+        let startX, startY;
+        let color = '#00d9ff';
+        let gridOn = false;
+        let lastX, lastY;
+
+        function resizeCanvas() {
+            const container = document.querySelector('.container');
+            const toolbarHeight = document.querySelector('.toolbar').offsetHeight;
+            canvas.width = container.clientWidth - 60;
+            canvas.height = window.innerHeight - 200 - toolbarHeight;
+            drawGrid();
+        }
+
+        function drawGrid() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (gridOn) {
+                ctx.strokeStyle = 'rgba(0, 217, 255, 0.2)';
+                ctx.lineWidth = 1;
+                for (let x = 0; x <= canvas.width; x += 20) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, canvas.height);
+                    ctx.stroke();
+                }
+                for (let y = 0; y <= canvas.height; y += 20) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(canvas.width, y);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        function startDrawing(e) {
+            isDrawing = true;
+            [lastX, lastY] = [e.offsetX, e.offsetY];
+            if (tool === 'text') {
+                const text = prompt('Enter text:');
+                if (text) {
+                    ctx.fillStyle = color;
+                    ctx.font = '20px Courier New';
+                    ctx.fillText(text, e.offsetX, e.offsetY);
+                }
+                isDrawing = false;
+            } else if (tool === 'rectangle' || tool === 'circle' || tool === 'line') {
+                startX = e.offsetX;
+                startY = e.offsetY;
+            }
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            if (tool === 'pencil') {
+                ctx.beginPath();
+                ctx.moveTo(lastX, lastY);
+                ctx.lineTo(e.offsetX, e.offsetY);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                [lastX, lastY] = [e.offsetX, e.offsetY];
+            } else if (tool === 'eraser') {
+                ctx.clearRect(e.offsetX - 10, e.offsetY - 10, 20, 20);
+            }
+        }
+
+        function stopDrawing(e) {
+            if (!isDrawing) return;
+            isDrawing = false;
+            if (tool === 'rectangle') {
+                ctx.strokeStyle = color;
+                ctx.strokeRect(startX, startY, e.offsetX - startX, e.offsetY - startY);
+            } else if (tool === 'circle') {
+                const radius = Math.sqrt((e.offsetX - startX) ** 2 + (e.offsetY - startY) ** 2);
+                ctx.beginPath();
+                ctx.arc(startX, startY, radius, 0, 2 * Math.PI);
+                ctx.strokeStyle = color;
+                ctx.stroke();
+            } else if (tool === 'line') {
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(e.offsetX, e.offsetY);
+                ctx.strokeStyle = color;
+                ctx.stroke();
+            }
+        }
+
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseout', stopDrawing);
+
+        document.getElementById('pencil').addEventListener('click', () => {
+            tool = 'pencil';
+            updateToolButtons('pencil');
+        });
+        document.getElementById('eraser').addEventListener('click', () => {
+            tool = 'eraser';
+            updateToolButtons('eraser');
+        });
+        document.getElementById('text').addEventListener('click', () => {
+            tool = 'text';
+            updateToolButtons('text');
+        });
+        document.getElementById('rectangle').addEventListener('click', () => {
+            tool = 'rectangle';
+            updateToolButtons('rectangle');
+        });
+        document.getElementById('circle').addEventListener('click', () => {
+            tool = 'circle';
+            updateToolButtons('circle');
+        });
+        document.getElementById('line').addEventListener('click', () => {
+            tool = 'line';
+            updateToolButtons('line');
+        });
+
+        function updateToolButtons(selected) {
+            document.querySelectorAll('.toolbar button').forEach(btn => btn.classList.remove('tool-selected'));
+            document.getElementById(selected).classList.add('tool-selected');
+        }
+
+        document.getElementById('colorPicker').addEventListener('change', (e) => color = e.target.value);
+
+        document.getElementById('gridToggle').addEventListener('click', () => {
+            gridOn = !gridOn;
+            drawGrid();
+        });
+
+        document.getElementById('clear').addEventListener('click', () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrid();
+        });
+
+        document.getElementById('save').addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = 'whiteboard.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+
+        document.getElementById('imageUpload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const img = new Image();
+                img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                img.src = URL.createObjectURL(file);
+            }
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+    </script>
+</body>
+</html>
+```

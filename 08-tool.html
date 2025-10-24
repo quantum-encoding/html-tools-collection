@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markdown Live Previewer</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.0.1/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.0.1/theme/material-ocean.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.0.1/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.0.1/mode/markdown/markdown.min.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .toolbar {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .editor-container {
+            display: flex;
+            gap: 20px;
+            height: 600px;
+            margin-bottom: 20px;
+        }
+        .editor-panel, .preview-panel {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00d9ff;
+            border-radius: 10px;
+            padding: 10px;
+            overflow: auto;
+        }
+        .editor-panel {
+            position: relative;
+        }
+        .CodeMirror {
+            height: 100%;
+            font-family: 'Courier New', monospace;
+            background: rgba(0, 217, 255, 0.05);
+            color: #00d9ff;
+        }
+        .CodeMirror-gutters {
+            background: rgba(0, 0, 0, 0.8);
+            border-right: 1px solid #00d9ff;
+        }
+        .CodeMirror-cursor {
+            border-left: 1px solid #00d9ff;
+        }
+        .preview-panel {
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .preview-panel h1, .preview-panel h2, .preview-panel h3, .preview-panel h4, .preview-panel h5, .preview-panel h6 {
+            color: #00d9ff;
+            text-shadow: 0 0 10px #00d9ff;
+        }
+        .preview-panel code {
+            background: rgba(0, 217, 255, 0.1);
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        .preview-panel pre {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #00d9ff;
+            overflow-x: auto;
+        }
+        .preview-panel blockquote {
+            border-left: 4px solid #00d9ff;
+            padding-left: 10px;
+            margin-left: 0;
+        }
+        .cheat-sheet {
+            display: none;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+            margin-top: 20px;
+        }
+        .cheat-sheet h2 {
+            color: #00d9ff;
+            text-shadow: 0 0 10px #00d9ff;
+        }
+        .cheat-sheet ul {
+            list-style: none;
+            padding: 0;
+        }
+        .cheat-sheet li {
+            margin-bottom: 10px;
+        }
+        .cheat-sheet code {
+            background: rgba(0, 217, 255, 0.1);
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        @media (max-width: 768px) {
+            .editor-container {
+                flex-direction: column;
+                height: auto;
+            }
+            .editor-panel, .preview-panel {
+                height: 400px;
+            }
+            .toolbar {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Markdown Live Previewer</h1>
+        <div class="toolbar">
+            <button id="toggle-cheat">Toggle Cheat Sheet</button>
+            <button id="export-html">Export HTML</button>
+            <button id="load-example">Load Example</button>
+        </div>
+        <div class="editor-container">
+            <div class="editor-panel">
+                <textarea id="markdown-input"># Welcome to Markdown Live Previewer
+
+This is a **real-time** markdown editor with *live preview*.
+
+## Features
+- Split view
+- Syntax highlighting
+- Export to HTML
+- Cheat sheet
+- Dark cyberpunk theme
+
+### Code Block
+```javascript
+console.log('Hello, World!');
+```
+
+> This is a blockquote.
+
+[Link](https://example.com)
+
+- List item 1
+- List item 2
+
+1. Numbered item
+2. Another item</textarea>
+            </div>
+            <div class="preview-panel" id="preview"></div>
+        </div>
+        <div class="cheat-sheet" id="cheat-sheet">
+            <h2>Markdown Cheat Sheet</h2>
+            <ul>
+                <li><code># Header 1</code> - H1</li>
+                <li><code>## Header 2</code> - H2</li>
+                <li><code>**bold**</code> - Bold text</li>
+                <li><code>*italic*</code> - Italic text</li>
+                <li><code>`code`</code> - Inline code</li>
+                <li><code>```code block```</code> - Code block</li>
+                <li><code>[link](url)</code> - Link</li>
+                <li><code>![alt](image)</code> - Image</li>
+                <li><code>- item</code> - Unordered list</li>
+                <li><code>1. item</code> - Ordered list</li>
+                <li><code>> quote</code> - Blockquote</li>
+            </ul>
+        </div>
+    </div>
+    <script>
+        const input = document.getElementById('markdown-input');
+        const preview = document.getElementById('preview');
+        const toggleCheat = document.getElementById('toggle-cheat');
+        const exportBtn = document.getElementById('export-html');
+        const loadExample = document.getElementById('load-example');
+        const cheatSheet = document.getElementById('cheat-sheet');
+
+        // Initialize CodeMirror
+        const editor = CodeMirror.fromTextArea(input, {
+            lineNumbers: true,
+            mode: 'markdown',
+            theme: 'material-ocean',
+            lineWrapping: true
+        });
+
+        // Update preview on change
+        editor.on('change', () => {
+            const markdown = editor.getValue();
+            preview.innerHTML = marked.parse(markdown);
+        });
+
+        // Initial render
+        preview.innerHTML = marked.parse(editor.getValue());
+
+        // Toggle cheat sheet
+        toggleCheat.addEventListener('click', () => {
+            cheatSheet.style.display = cheatSheet.style.display === 'none' ? 'block' : 'none';
+        });
+
+        // Export HTML
+        exportBtn.addEventListener('click', () => {
+            const html = marked.parse(editor.getValue());
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'preview.html';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // Load example (already loaded by default, but button to reload)
+        loadExample.addEventListener('click', () => {
+            editor.setValue(`# Welcome to Markdown Live Previewer
+
+This is a **real-time** markdown editor with *live preview*.
+
+## Features
+- Split view
+- Syntax highlighting
+- Export to HTML
+- Cheat sheet
+- Dark cyberpunk theme
+
+### Code Block
+\`\`\`javascript
+console.log('Hello, World!');
+\`\`\`
+
+> This is a blockquote.
+
+[Link](https://example.com)
+
+- List item 1
+- List item 2
+
+1. Numbered item
+2. Another item`);
+        });
+    </script>
+</body>
+</html>

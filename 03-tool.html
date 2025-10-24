@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scatter Plot Maker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        #chart-container {
+            margin-top: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .preset-buttons button {
+            flex: 1;
+            min-width: 120px;
+        }
+        .results {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        .results p {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Scatter Plot Maker</h1>
+        <div class="preset-buttons">
+            <button onclick="loadPreset('linear')">Linear Data</button>
+            <button onclick="loadPreset('quadratic')">Quadratic Data</button>
+            <button onclick="loadPreset('random')">Random Data</button>
+            <button onclick="loadPreset('clustered')">Clustered Data</button>
+        </div>
+        <div class="input-row">
+            <div class="form-group">
+                <label for="x-data">X Values (comma-separated):</label>
+                <textarea id="x-data" rows="5" placeholder="e.g., 1,2,3,4,5"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="y-data">Y Values (comma-separated):</label>
+                <textarea id="y-data" rows="5" placeholder="e.g., 2,4,6,8,10"></textarea>
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="k-clusters">Number of Clusters (for coloring):</label>
+            <input type="number" id="k-clusters" value="3" min="1" max="10">
+        </div>
+        <button onclick="generatePlot()">Generate Scatter Plot</button>
+        <button onclick="clearData()">Clear</button>
+        <button onclick="exportChart()">Export Chart as PNG</button>
+        <div class="results" id="results"></div>
+        <div id="chart-container">
+            <canvas id="scatterChart"></canvas>
+        </div>
+    </div>
+    <script>
+        let chart = null;
+
+        function loadPreset(type) {
+            let xData, yData;
+            switch (type) {
+                case 'linear':
+                    xData = [1,2,3,4,5,6,7,8,9,10];
+                    yData = [2,4,6,8,10,12,14,16,18,20];
+                    break;
+                case 'quadratic':
+                    xData = [1,2,3,4,5,6,7,8,9,10];
+                    yData = [1,4,9,16,25,36,49,64,81,100];
+                    break;
+                case 'random':
+                    xData = Array.from({length: 20}, () => Math.floor(Math.random() * 100));
+                    yData = Array.from({length: 20}, () => Math.floor(Math.random() * 100));
+                    break;
+                case 'clustered':
+                    xData = [1,2,3,4,5,10,11,12,13,14,20,21,22,23,24];
+                    yData = [1,2,3,4,5,10,11,12,13,14,20,21,22,23,24];
+                    break;
+            }
+            document.getElementById('x-data').value = xData.join(',');
+            document.getElementById('y-data').value = yData.join(',');
+        }
+
+        function generatePlot() {
+            const xInput = document.getElementById('x-data').value.trim();
+            const yInput = document.getElementById('y-data').value.trim();
+            const k = parseInt(document.getElementById('k-clusters').value);
+
+            if (!xInput || !yInput) {
+                alert('Please enter both X and Y data.');
+                return;
+            }
+
+            const xValues = xInput.split(',').map(v => parseFloat(v.trim())).filter(v => !isNaN(v));
+            const yValues = yInput.split(',').map(v => parseFloat(v.trim())).filter(v => !isNaN(v));
+
+            if (xValues.length !== yValues.length || xValues.length < 2) {
+                alert('X and Y must have the same number of values and at least 2 points.');
+                return;
+            }
+
+            const data = xValues.map((x, i) => ({x: x, y: yValues[i]}));
+
+            // Calculate regression line
+            const n = data.length;
+            const sumX = xValues.reduce((a, b) => a + b, 0);
+            const sumY = yValues.reduce((a, b) => a + b, 0);
+            const sumXY = data.reduce((a, p) => a + p.x * p.y, 0);
+            const sumX2 = xValues.reduce((a, b) => a + b * b, 0);
+            const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+            const intercept = (sumY - slope * sumX) / n;
+            const regressionLine = [
+                {x: Math.min(...xValues), y: slope * Math.min(...xValues) + intercept},
+                {x: Math.max(...xValues), y: slope * Math.max(...xValues) + intercept}
+            ];
+
+            // Calculate correlation coefficient
+            const meanX = sumX / n;
+            const meanY = sumY / n;
+            const numerator = data.reduce((a, p) => a + (p.x - meanX) * (p.y - meanY), 0);
+            const denominatorX = Math.sqrt(xValues.reduce((a, b) => a + Math.pow(b - meanX, 2), 0));
+            const denominatorY = Math.sqrt(yValues.reduce((a, b) => a + Math.pow(b - meanY, 2), 0));
+            const correlation = numerator / (denominatorX * denominatorY);
+
+            // Simple k-means clustering for coloring
+            const clusters = kMeans(data, k);
+            const colors = ['#00d9ff', '#ff00d9', '#d9ff00', '#ff6600', '#6600ff', '#00ff66', '#ff0066', '#66ff00', '#0066ff', '#ff6600'];
+
+            const datasets = [{
+                label: 'Data Points',
+                data: data,
+                backgroundColor: data.map((_, i) => colors[clusters[i] % colors.length]),
+                pointRadius: 6,
+                pointHoverRadius: 8
+            }, {
+                label: 'Regression Line',
+                data: regressionLine,
+                type: 'line',
+                borderColor: '#ff00d9',
+                borderWidth: 2,
+                fill: false,
+                pointRadius: 0
+            }];
+
+            const ctx = document.getElementById('scatterChart').getContext('2d');
+            if (chart) {
+                chart.destroy();
+            }
+            chart = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#00d9ff',
+                                font: {
+                                    family: 'Courier New'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'bottom',
+                            ticks: {
+                                color: '#00d9ff'
+                            },
+                            grid: {
+                                color: 'rgba(0, 217, 255, 0.2)'
+                            }
+                        },
+                        y: {
+                            ticks: {
+                                color: '#00d9ff'
+                            },
+                            grid: {
+                                color: 'rgba(0, 217, 255, 0.2)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            document.getElementById('results').innerHTML = `
+                <p>Correlation Coefficient: ${correlation.toFixed(4)}</p>
+                <p>Regression Slope: ${slope.toFixed(4)}</p>
+                <p>Regression Intercept: ${intercept.toFixed(4)}</p>
+                <p>Number of Points: ${n}</p>
+            `;
+        }
+
+        function kMeans(data, k) {
+            // Simple k-means implementation
+            const centroids = [];
+            for (let i = 0; i < k; i++) {
+                centroids.push(data[Math.floor(Math.random() * data.length)]);
+            }
+            const clusters = new Array(data.length).fill(0);
+            let changed = true;
+            let iterations = 0;
+            while (changed && iterations < 100) {
+                changed = false;
+                // Assign clusters
+                data.forEach((point, i) => {
+                    let minDist = Infinity;
+                    let cluster = 0;
+                    centroids.forEach((cent, j) => {
+                        const dist = Math.sqrt(Math.pow(point.x - cent.x, 2) + Math.pow(point.y - cent.y, 2));
+                        if (dist < minDist) {
+                            minDist = dist;
+                            cluster = j;
+                        }
+                    });
+                    if (clusters[i] !== cluster) {
+                        clusters[i] = cluster;
+                        changed = true;
+                    }
+                });
+                // Update centroids
+                centroids.forEach((cent, j) => {
+                    const points = data.filter((_, i) => clusters[i] === j);
+                    if (points.length > 0) {
+                        cent.x = points.reduce((a, p) => a + p.x, 0) / points.length;
+                        cent.y = points.reduce((a, p) => a + p.y, 0) / points.length;
+                    }
+                });
+                iterations++;
+            }
+            return clusters;
+        }
+
+        function clearData() {
+            document.getElementById('x-data').value = '';
+            document.getElementById('y-data').value = '';
+            document.getElementById('results').innerHTML = '';
+            if (chart) {
+                chart.destroy();
+                chart = null;
+            }
+        }
+
+        function exportChart() {
+            if (!chart) {
+                alert('No chart to export. Generate a plot first.');
+                return;
+            }
+            const link = document.createElement('a');
+            link.download = 'scatter_plot.png';
+            link.href = chart.toBase64Image();
+            link.click();
+        }
+    </script>
+</body>
+</html>

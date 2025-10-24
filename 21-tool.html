@@ -1,0 +1,328 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mortgage Calculator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        h2 {
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        .results {
+            margin-top: 30px;
+        }
+        #summary {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+            margin-bottom: 20px;
+        }
+        #chart-container {
+            margin-top: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00d9ff;
+            max-height: 400px;
+            overflow-y: auto;
+            display: block;
+        }
+        th, td {
+            padding: 10px;
+            text-align: center;
+            border: 1px solid #00d9ff;
+        }
+        th {
+            background: rgba(0, 217, 255, 0.1);
+            position: sticky;
+            top: 0;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .preset-buttons button {
+            flex: 1;
+            min-width: 150px;
+        }
+        @media print {
+            body {
+                background: white;
+                color: black;
+            }
+            .container {
+                box-shadow: none;
+                border: none;
+            }
+            button, .preset-buttons {
+                display: none;
+            }
+            table {
+                display: table;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Mortgage Calculator</h1>
+        <div class="preset-buttons">
+            <button onclick="setPreset(300000, 6.5, 30, 0)">30 Year Fixed</button>
+            <button onclick="setPreset(300000, 6.0, 15, 0)">15 Year Fixed</button>
+            <button onclick="setPreset(250000, 7.0, 20, 100)">20 Year with Extra</button>
+        </div>
+        <div class="input-row">
+            <div class="form-group">
+                <label for="loanAmount">Loan Amount ($)</label>
+                <input type="number" id="loanAmount" value="300000" min="0">
+            </div>
+            <div class="form-group">
+                <label for="interestRate">Interest Rate (%)</label>
+                <input type="number" id="interestRate" step="0.01" value="6.5" min="0">
+            </div>
+            <div class="form-group">
+                <label for="loanTerm">Loan Term (Years)</label>
+                <input type="number" id="loanTerm" value="30" min="1">
+            </div>
+            <div class="form-group">
+                <label for="extraPayment">Monthly Extra Payment ($)</label>
+                <input type="number" id="extraPayment" value="0" min="0">
+            </div>
+        </div>
+        <button onclick="calculate()">Calculate</button>
+        <button onclick="window.print()">Print</button>
+        <div class="results">
+            <div id="summary"></div>
+            <div id="chart-container">
+                <canvas id="chart"></canvas>
+            </div>
+            <h2>Amortization Schedule</h2>
+            <table id="amortizationTable">
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>Payment</th>
+                        <th>Principal</th>
+                        <th>Interest</th>
+                        <th>Extra</th>
+                        <th>Balance</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <script>
+        let chart;
+
+        function setPreset(amount, rate, term, extra) {
+            document.getElementById('loanAmount').value = amount;
+            document.getElementById('interestRate').value = rate;
+            document.getElementById('loanTerm').value = term;
+            document.getElementById('extraPayment').value = extra;
+        }
+
+        function calculate() {
+            const loanAmount = parseFloat(document.getElementById('loanAmount').value);
+            const interestRate = parseFloat(document.getElementById('interestRate').value) / 100 / 12;
+            const loanTerm = parseInt(document.getElementById('loanTerm').value) * 12;
+            const extraPayment = parseFloat(document.getElementById('extraPayment').value) || 0;
+
+            if (isNaN(loanAmount) || isNaN(interestRate) || isNaN(loanTerm) || loanAmount <= 0 || interestRate < 0 || loanTerm <= 0) {
+                alert('Please enter valid positive numbers for all fields.');
+                return;
+            }
+
+            const monthlyPayment = (loanAmount * interestRate * Math.pow(1 + interestRate, loanTerm)) / (Math.pow(1 + interestRate, loanTerm) - 1);
+            let balance = loanAmount;
+            let totalInterest = 0;
+            let totalPrincipal = 0;
+            let totalExtra = 0;
+            const amortization = [];
+            const principalData = [];
+            const interestData = [];
+            const months = [];
+
+            for (let month = 1; month <= loanTerm && balance > 0; month++) {
+                const interest = balance * interestRate;
+                let principal = monthlyPayment - interest;
+                if (principal > balance) principal = balance;
+                balance -= principal + extraPayment;
+                if (balance < 0) balance = 0;
+
+                totalInterest += interest;
+                totalPrincipal += principal;
+                totalExtra += extraPayment;
+
+                amortization.push({
+                    month,
+                    payment: monthlyPayment + extraPayment,
+                    principal,
+                    interest,
+                    extra: extraPayment,
+                    balance
+                });
+
+                principalData.push(totalPrincipal);
+                interestData.push(totalInterest);
+                months.push(month);
+
+                if (balance <= 0) break;
+            }
+
+            document.getElementById('summary').innerHTML = `
+                <h2>Payment Summary</h2>
+                <p>Monthly Payment: $${monthlyPayment.toFixed(2)}</p>
+                <p>Total Interest: $${totalInterest.toFixed(2)}</p>
+                <p>Total Principal: $${totalPrincipal.toFixed(2)}</p>
+                <p>Total Extra Payments: $${totalExtra.toFixed(2)}</p>
+                <p>Total Payments: $${(totalPrincipal + totalInterest + totalExtra).toFixed(2)}</p>
+                <p>Payoff Time: ${amortization.length} months (${(amortization.length / 12).toFixed(1)} years)</p>
+            `;
+
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+            amortization.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${row.month}</td>
+                    <td>$${row.payment.toFixed(2)}</td>
+                    <td>$${row.principal.toFixed(2)}</td>
+                    <td>$${row.interest.toFixed(2)}</td>
+                    <td>$${row.extra.toFixed(2)}</td>
+                    <td>$${row.balance.toFixed(2)}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            if (chart) chart.destroy();
+            chart = new Chart(document.getElementById('chart'), {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: 'Cumulative Principal Paid',
+                        data: principalData,
+                        borderColor: '#00d9ff',
+                        backgroundColor: 'rgba(0, 217, 255, 0.1)',
+                        fill: true
+                    }, {
+                        label: 'Cumulative Interest Paid',
+                        data: interestData,
+                        borderColor: '#ff6b6b',
+                        backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Principal vs Interest Over Time'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Month'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Amount ($)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
+```

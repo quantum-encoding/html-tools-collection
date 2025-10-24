@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Piano</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .piano {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        .octave {
+            position: relative;
+            display: flex;
+        }
+        .white-key {
+            width: 40px;
+            height: 150px;
+            background: white;
+            border: 1px solid #000;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+        .white-key:hover, .white-key.active {
+            background: #ddd;
+        }
+        .black-key {
+            position: absolute;
+            width: 25px;
+            height: 90px;
+            background: black;
+            border: 1px solid #000;
+            cursor: pointer;
+            top: 0;
+            transition: all 0.1s;
+        }
+        .black-key:hover, .black-key.active {
+            background: #333;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .keyboard-map {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+            margin: 20px 0;
+        }
+        .keyboard-map h3 {
+            margin-top: 0;
+        }
+        .map {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .key-pair {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .computer-key {
+            background: #00d9ff;
+            color: #0f0f23;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .note {
+            margin-top: 5px;
+        }
+        .status {
+            text-align: center;
+            margin: 10px 0;
+        }
+        select {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        @media (max-width: 768px) {
+            .white-key {
+                width: 30px;
+                height: 120px;
+            }
+            .black-key {
+                width: 20px;
+                height: 70px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Virtual Piano</h1>
+        <div class="controls">
+            <select id="instrument">
+                <option value="piano">Piano</option>
+                <option value="synth">Synth</option>
+                <option value="organ">Organ</option>
+            </select>
+            <button id="record">Start Recording</button>
+            <button id="stop-record">Stop Recording</button>
+            <button id="play">Play Recording</button>
+            <button id="clear">Clear Recording</button>
+            <button id="midi-connect">Connect MIDI</button>
+        </div>
+        <div class="status" id="status">Ready</div>
+        <div class="piano" id="piano"></div>
+        <div class="keyboard-map">
+            <h3>Keyboard Map (Computer Keys to Piano Notes)</h3>
+            <div class="map">
+                <div class="key-pair"><div class="computer-key">A</div><div class="note">C4</div></div>
+                <div class="key-pair"><div class="computer-key">W</div><div class="note">C#4</div></div>
+                <div class="key-pair"><div class="computer-key">S</div><div class="note">D4</div></div>
+                <div class="key-pair"><div class="computer-key">E</div><div class="note">D#4</div></div>
+                <div class="key-pair"><div class="computer-key">D</div><div class="note">E4</div></div>
+                <div class="key-pair"><div class="computer-key">F</div><div class="note">F4</div></div>
+                <div class="key-pair"><div class="computer-key">T</div><div class="note">F#4</div></div>
+                <div class="key-pair"><div class="computer-key">G</div><div class="note">G4</div></div>
+                <div class="key-pair"><div class="computer-key">Y</div><div class="note">G#4</div></div>
+                <div class="key-pair"><div class="computer-key">H</div><div class="note">A4</div></div>
+                <div class="key-pair"><div class="computer-key">U</div><div class="note">A#4</div></div>
+                <div class="key-pair"><div class="computer-key">J</div><div class="note">B4</div></div>
+                <div class="key-pair"><div class="computer-key">K</div><div class="note">C5</div></div>
+                <div class="key-pair"><div class="computer-key">O</div><div class="note">C#5</div></div>
+                <div class="key-pair"><div class="computer-key">L</div><div class="note">D5</div></div>
+                <div class="key-pair"><div class="computer-key">P</div><div class="note">D#5</div></div>
+                <div class="key-pair"><div class="computer-key">;</div><div class="note">E5</div></div>
+                <div class="key-pair"><div class="computer-key">'</div><div class="note">F5</div></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const pianoContainer = document.getElementById('piano');
+        const instrumentSelect = document.getElementById('instrument');
+        const recordBtn = document.getElementById('record');
+        const stopRecordBtn = document.getElementById('stop-record');
+        const playBtn = document.getElementById('play');
+        const clearBtn = document.getElementById('clear');
+        const midiBtn = document.getElementById('midi-connect');
+        const statusDiv = document.getElementById('status');
+
+        let synth;
+        let recording = false;
+        let recordedNotes = [];
+        let startTime;
+        let midiAccess;
+
+        // Keyboard to note mapping
+        const keyMap = {
+            'a': 'C4', 'w': 'C#4', 's': 'D4', 'e': 'D#4', 'd': 'E4',
+            'f': 'F4', 't': 'F#4', 'g': 'G4', 'y': 'G#4', 'h': 'A4',
+            'u': 'A#4', 'j': 'B4', 'k': 'C5', 'o': 'C#5', 'l': 'D5',
+            'p': 'D#5', ';': 'E5', "'": 'F5'
+        };
+
+        // Create piano keys
+        function createPiano() {
+            const notes = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+            const sharps = ['C#', 'D#', null, 'F#', 'G#', 'A#', null];
+            const octave = 4;
+            const octave2 = 5;
+
+            const octaveDiv = document.createElement('div');
+            octaveDiv.className = 'octave';
+
+            // White keys for octave 4
+            notes.forEach(note => {
+                const key = document.createElement('div');
+                key.className = 'white-key';
+                key.dataset.note = note + octave;
+                key.addEventListener('mousedown', playNote);
+                key.addEventListener('mouseup', stopNote);
+                key.addEventListener('mouseleave', stopNote);
+                octaveDiv.appendChild(key);
+            });
+
+            // White keys for octave 5
+            notes.forEach(note => {
+                const key = document.createElement('div');
+                key.className = 'white-key';
+                key.dataset.note = note + octave2;
+                key.addEventListener('mousedown', playNote);
+                key.addEventListener('mouseup', stopNote);
+                key.addEventListener('mouseleave', stopNote);
+                octaveDiv.appendChild(key);
+            });
+
+            // Black keys
+            let blackIndex = 0;
+            for (let i = 0; i < notes.length * 2; i++) {
+                const sharp = sharps[i % sharps.length];
+                if (sharp) {
+                    const blackKey = document.createElement('div');
+                    blackKey.className = 'black-key';
+                    blackKey.dataset.note = sharp + (i < 7 ? octave : octave2);
+                    blackKey.style.left = `${(i * 40) + 27.5}px`;
+                    blackKey.addEventListener('mousedown', playNote);
+                    blackKey.addEventListener('mouseup', stopNote);
+                    blackKey.addEventListener('mouseleave', stopNote);
+                    octaveDiv.appendChild(blackKey);
+                }
+            }
+
+            pianoContainer.appendChild(octaveDiv);
+        }
+
+        // Initialize synth
+        function initSynth() {
+            const instrument = instrumentSelect.value;
+            if (synth) synth.dispose();
+            if (instrument === 'piano') {
+                synth = new Tone.Sampler({
+                    urls: {
+                        C4: "C4.mp3",
+                        "D#4": "Ds4.mp3",
+                        "F#4": "Fs4.mp3",
+                        A4: "A4.mp3",
+                    },
+                    release: 1,
+                    baseUrl: "https://tonejs.github.io/audio/salamander/",
+                }).toDestination();
+            } else if (instrument === 'synth') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+            } else if (instrument === 'organ') {
+                synth = new Tone.PolySynth(Tone.FMSynth).toDestination();
+            }
+        }
+
+        // Play note
+        function playNote(event) {
+            const note = event.target.dataset.note;
+            synth.triggerAttack(note);
+            event.target.classList.add('active');
+            if (recording) {
+                recordedNotes.push({ note, time: Date.now() - startTime });
+            }
+        }
+
+        // Stop note
+        function stopNote(event) {
+            const note = event.target.dataset.note;
+            synth.triggerRelease(note);
+            event.target.classList.remove('active');
+        }
+
+        // Keyboard events
+        document.addEventListener('keydown', (e) => {
+            if (keyMap[e.key.toLowerCase()]) {
+                const note = keyMap[e.key.toLowerCase()];
+                const key = document.querySelector(`[data-note="${note}"]`);
+                if (key && !key.classList.contains('active')) {
+                    playNote({ target: key });
+                }
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (keyMap[e.key.toLowerCase()]) {
+                const note = keyMap[e.key.toLowerCase()];
+                const key = document.querySelector(`[data-note="${note}"]`);
+                if (key) {
+                    stopNote({ target: key });
+                }
+            }
+        });
+
+        // Record
+        recordBtn.addEventListener('click', () => {
+            recording = true;
+            recordedNotes = [];
+            startTime = Date.now();
+            statusDiv.textContent = 'Recording...';
+            recordBtn.disabled = true;
+            stopRecordBtn.disabled = false;
+        });
+
+        stopRecordBtn.addEventListener('click', () => {
+            recording = false;
+            statusDiv.textContent = 'Recording stopped. Notes: ' + recordedNotes.length;
+            recordBtn.disabled = false;
+            stopRecordBtn.disabled = true;
+        });
+
+        // Play recording
+        playBtn.addEventListener('click', () => {
+            if (recordedNotes.length === 0) return;
+            statusDiv.textContent = 'Playing...';
+            let currentIndex = 0;
+            const playNext = () => {
+                if (currentIndex >= recordedNotes.length) {
+                    statusDiv.textContent = 'Playback finished';
+                    return;
+                }
+                const { note, time } = recordedNotes[currentIndex];
+                synth.triggerAttackRelease(note, '8n');
+                currentIndex++;
+                setTimeout(playNext, time - (currentIndex > 1 ? recordedNotes[currentIndex - 2].time : 0));
+            };
+            playNext();
+        });
+
+        // Clear recording
+        clearBtn.addEventListener('click', () => {
+            recordedNotes = [];
+            statusDiv.textContent = 'Recording cleared';
+        });
+
+        // Instrument change
+        instrumentSelect.addEventListener('change', initSynth);
+
+        // MIDI
+        midiBtn.addEventListener('click', async () => {
+            if (navigator.requestMIDIAccess) {
+                try {
+                    midiAccess = await navigator.requestMIDIAccess();
+                    const inputs = midiAccess.inputs.values();
+                    for (let input of inputs) {
+                        input.onmidimessage = onMIDIMessage;
+                    }
+                    statusDiv.textContent = 'MIDI connected';
+                } catch (err) {
+                    statusDiv.textContent = 'MIDI access denied';
+                }
+            } else {
+                statusDiv.textContent = 'MIDI not supported';
+            }
+        });
+
+        function onMIDIMessage(message) {
+            const [command, note, velocity] = message.data;
+            if (command === 144 && velocity > 0) { // Note on
+                const midiNote = Tone.Frequency(note, 'midi').toNote();
+                synth.triggerAttack(midiNote);
+                const key = document.querySelector(`[data-note="${midiNote}"]`);
+                if (key) key.classList.add('active');
+            } else if (command === 128 || (command === 144 && velocity === 0)) { // Note off
+                const midiNote = Tone.Frequency(note, 'midi').toNote();
+                synth.triggerRelease(midiNote);
+                const key = document.querySelector(`[data-note="${midiNote}"]`);
+                if (key) key.classList.remove('active');
+            }
+        }
+
+        // Initialize
+        Tone.start();
+        createPiano();
+        initSynth();
+    </script>
+</body>
+</html>

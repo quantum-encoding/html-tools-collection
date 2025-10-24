@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text Diff Checker</title>
+    <script src="https://cdn.jsdelivr.net/npm/diff@5.1.0/dist/diff.min.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00d9ff;
+        }
+        textarea {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 150px;
+        }
+        input[type="checkbox"] {
+            margin-right: 10px;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 300px;
+        }
+        .options {
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+        }
+        .view-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .diff-container {
+            margin-top: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+            overflow-x: auto;
+        }
+        .side-by-side {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .side-by-side > div {
+            flex: 1;
+            min-width: 300px;
+        }
+        .diff-line {
+            white-space: pre-wrap;
+            margin-bottom: 5px;
+        }
+        .added {
+            background: rgba(0, 255, 0, 0.3);
+            border-left: 3px solid #00ff00;
+        }
+        .removed {
+            background: rgba(255, 0, 0, 0.3);
+            border-left: 3px solid #ff0000;
+        }
+        .inline-diff {
+            font-family: 'Courier New', monospace;
+        }
+        .inline-added {
+            color: #00ff00;
+            text-shadow: 0 0 10px #00ff00;
+        }
+        .inline-removed {
+            color: #ff0000;
+            text-shadow: 0 0 10px #ff0000;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .preset-buttons button {
+            flex: 1;
+            min-width: 120px;
+        }
+        @media (max-width: 768px) {
+            .input-row {
+                flex-direction: column;
+            }
+            .side-by-side {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Text Diff Checker</h1>
+        <div class="preset-buttons">
+            <button onclick="loadExample1()">Example 1: Code Changes</button>
+            <button onclick="loadExample2()">Example 2: Text Edits</button>
+        </div>
+        <div class="input-row">
+            <div class="form-group">
+                <label for="text1">Original Text:</label>
+                <textarea id="text1" placeholder="Paste or type the original text here..."></textarea>
+            </div>
+            <div class="form-group">
+                <label for="text2">Modified Text:</label>
+                <textarea id="text2" placeholder="Paste or type the modified text here..."></textarea>
+            </div>
+        </div>
+        <div class="options">
+            <label><input type="checkbox" id="ignoreCase"> Ignore Case</label>
+            <label><input type="checkbox" id="ignoreWhitespace"> Ignore Whitespace</label>
+        </div>
+        <div class="view-buttons">
+            <button onclick="compareTexts('side-by-side')">Side-by-Side View</button>
+            <button onclick="compareTexts('inline')">Inline View</button>
+            <button onclick="exportDiff()">Export Diff</button>
+        </div>
+        <div id="diff-container" class="diff-container"></div>
+    </div>
+    <script>
+        function loadExample1() {
+            document.getElementById('text1').value = `function helloWorld() {\n    console.log("Hello, World!");\n}`;
+            document.getElementById('text2').value = `function helloWorld() {\n    console.log("Hello, Universe!");\n    console.log("How are you?");\n}`;
+        }
+
+        function loadExample2() {
+            document.getElementById('text1').value = `The quick brown fox jumps over the lazy dog.`;
+            document.getElementById('text2').value = `The fast brown fox leaps over the sleeping dog.`;
+        }
+
+        function compareTexts(viewType) {
+            const text1 = document.getElementById('text1').value;
+            const text2 = document.getElementById('text2').value;
+            const ignoreCase = document.getElementById('ignoreCase').checked;
+            const ignoreWhitespace = document.getElementById('ignoreWhitespace').checked;
+
+            let processedText1 = text1;
+            let processedText2 = text2;
+
+            if (ignoreCase) {
+                processedText1 = processedText1.toLowerCase();
+                processedText2 = processedText2.toLowerCase();
+            }
+            if (ignoreWhitespace) {
+                processedText1 = processedText1.replace(/\s+/g, ' ').trim();
+                processedText2 = processedText2.replace(/\s+/g, ' ').trim();
+            }
+
+            const diff = Diff.diffLines(processedText1, processedText2);
+            const container = document.getElementById('diff-container');
+            container.innerHTML = '';
+
+            if (viewType === 'side-by-side') {
+                const leftDiv = document.createElement('div');
+                const rightDiv = document.createElement('div');
+                leftDiv.innerHTML = '<h3>Original</h3>';
+                rightDiv.innerHTML = '<h3>Modified</h3>';
+
+                diff.forEach(part => {
+                    const lineDiv = document.createElement('div');
+                    lineDiv.className = 'diff-line';
+                    lineDiv.textContent = part.value;
+
+                    if (part.added) {
+                        rightDiv.appendChild(lineDiv.cloneNode(true)).classList.add('added');
+                    } else if (part.removed) {
+                        leftDiv.appendChild(lineDiv.cloneNode(true)).classList.add('removed');
+                    } else {
+                        leftDiv.appendChild(lineDiv.cloneNode(true));
+                        rightDiv.appendChild(lineDiv.cloneNode(true));
+                    }
+                });
+
+                container.className = 'diff-container side-by-side';
+                container.appendChild(leftDiv);
+                container.appendChild(rightDiv);
+            } else if (viewType === 'inline') {
+                const inlineDiv = document.createElement('div');
+                inlineDiv.className = 'inline-diff';
+                inlineDiv.innerHTML = '<h3>Inline Diff</h3>';
+
+                diff.forEach(part => {
+                    const span = document.createElement('span');
+                    if (part.added) {
+                        span.className = 'inline-added';
+                        span.textContent = '+ ' + part.value.replace(/\n/g, '\n+ ');
+                    } else if (part.removed) {
+                        span.className = 'inline-removed';
+                        span.textContent = '- ' + part.value.replace(/\n/g, '\n- ');
+                    } else {
+                        span.textContent = '  ' + part.value.replace(/\n/g, '\n  ');
+                    }
+                    inlineDiv.appendChild(span);
+                });
+
+                container.appendChild(inlineDiv);
+            }
+        }
+
+        function exportDiff() {
+            const container = document.getElementById('diff-container');
+            const diffText = container.textContent || container.innerText;
+            const blob = new Blob([diffText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'diff.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>

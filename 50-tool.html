@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Maker & Taker</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .section {
+            display: none;
+        }
+        .section.active {
+            display: block;
+        }
+        .nav-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+            font-family: inherit;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea, select {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        .question-item {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border: 1px solid #00d9ff;
+        }
+        .option {
+            margin-left: 20px;
+        }
+        .correct {
+            color: #00ff00;
+            font-weight: bold;
+        }
+        .incorrect {
+            color: #ff0000;
+            font-weight: bold;
+        }
+        .timer {
+            text-align: center;
+            font-size: 24px;
+            margin: 20px 0;
+        }
+        .score {
+            text-align: center;
+            font-size: 20px;
+            margin: 20px 0;
+        }
+        .question-display {
+            margin-bottom: 20px;
+        }
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .share-text {
+            width: 100%;
+            height: 200px;
+        }
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            .nav-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Quiz Maker & Taker</h1>
+        <div class="nav-buttons">
+            <button onclick="showSection('create')">Create Quiz</button>
+            <button onclick="showSection('take')">Take Quiz</button>
+            <button onclick="showSection('review')">Review Quiz</button>
+            <button onclick="showSection('share')">Share Quiz</button>
+        </div>
+        <div id="create" class="section active">
+            <h2>Create a New Quiz</h2>
+            <div class="form-group">
+                <label for="quiz-name">Quiz Name:</label>
+                <input type="text" id="quiz-name">
+            </div>
+            <div class="form-group">
+                <label for="question-text">Question:</label>
+                <input type="text" id="question-text">
+            </div>
+            <div class="form-group">
+                <label>Options:</label>
+                <input type="text" id="option1" placeholder="Option 1">
+                <input type="text" id="option2" placeholder="Option 2">
+                <input type="text" id="option3" placeholder="Option 3">
+                <input type="text" id="option4" placeholder="Option 4">
+            </div>
+            <div class="form-group">
+                <label for="correct-option">Correct Option (1-4):</label>
+                <select id="correct-option">
+                    <option value="0">1</option>
+                    <option value="1">2</option>
+                    <option value="2">3</option>
+                    <option value="3">4</option>
+                </select>
+            </div>
+            <button onclick="addQuestion()">Add Question</button>
+            <button onclick="saveQuiz()">Save Quiz</button>
+            <div id="question-list"></div>
+        </div>
+        <div id="take" class="section">
+            <h2>Take a Quiz</h2>
+            <div class="form-group">
+                <label for="select-quiz">Select Quiz:</label>
+                <select id="select-quiz"></select>
+            </div>
+            <button onclick="startQuiz()">Start Quiz</button>
+            <div id="quiz-display" style="display: none;">
+                <div class="timer" id="timer">Time: 00:00</div>
+                <div id="question-display"></div>
+                <button onclick="nextQuestion()" id="next-btn">Next</button>
+                <button onclick="finishQuiz()" id="finish-btn" style="display: none;">Finish</button>
+            </div>
+        </div>
+        <div id="review" class="section">
+            <h2>Review Quiz</h2>
+            <div class="score" id="final-score"></div>
+            <div id="review-display"></div>
+        </div>
+        <div id="share" class="section">
+            <h2>Share Quiz</h2>
+            <div class="form-group">
+                <label for="share-select">Select Quiz:</label>
+                <select id="share-select"></select>
+            </div>
+            <button onclick="generateShareCode()">Generate Share Code</button>
+            <textarea id="share-text" class="share-text" readonly></textarea>
+        </div>
+    </div>
+    <script>
+        let quizzes = JSON.parse(localStorage.getItem('quizzes')) || [];
+        let currentQuiz = null;
+        let currentQuestionIndex = 0;
+        let answers = [];
+        let timer = null;
+        let timeLeft = 0;
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            if (sectionId === 'take') updateQuizSelect();
+            if (sectionId === 'share') updateShareSelect();
+        }
+
+        function addQuestion() {
+            const question = document.getElementById('question-text').value;
+            const options = [
+                document.getElementById('option1').value,
+                document.getElementById('option2').value,
+                document.getElementById('option3').value,
+                document.getElementById('option4').value
+            ];
+            const correct = parseInt(document.getElementById('correct-option').value);
+            if (!question || options.some(o => !o)) {
+                alert('Please fill all fields.');
+                return;
+            }
+            currentQuiz = currentQuiz || { name: '', questions: [] };
+            currentQuiz.questions.push({ question, options, correct });
+            displayQuestions();
+            document.getElementById('question-text').value = '';
+            options.forEach((_, i) => document.getElementById(`option${i+1}`).value = '');
+        }
+
+        function displayQuestions() {
+            const list = document.getElementById('question-list');
+            list.innerHTML = currentQuiz.questions.map((q, i) => `
+                <div class="question-item">
+                    <strong>Q${i+1}:</strong> ${q.question}
+                    ${q.options.map((o, j) => `<div class="option">${j+1}. ${o} ${j === q.correct ? '<span class="correct">(Correct)</span>' : ''}</div>`).join('')}
+                </div>
+            `).join('');
+        }
+
+        function saveQuiz() {
+            const name = document.getElementById('quiz-name').value;
+            if (!name || !currentQuiz || currentQuiz.questions.length === 0) {
+                alert('Please add a name and at least one question.');
+                return;
+            }
+            currentQuiz.name = name;
+            quizzes.push(currentQuiz);
+            localStorage.setItem('quizzes', JSON.stringify(quizzes));
+            currentQuiz = null;
+            document.getElementById('quiz-name').value = '';
+            document.getElementById('question-list').innerHTML = '';
+            alert('Quiz saved!');
+        }
+
+        function updateQuizSelect() {
+            const select = document.getElementById('select-quiz');
+            select.innerHTML = '<option value="">Select a quiz</option>' + quizzes.map((q, i) => `<option value="${i}">${q.name}</option>`).join('');
+        }
+
+        function updateShareSelect() {
+            const select = document.getElementById('share-select');
+            select.innerHTML = '<option value="">Select a quiz</option>' + quizzes.map((q, i) => `<option value="${i}">${q.name}</option>`).join('');
+        }
+
+        function startQuiz() {
+            const index = document.getElementById('select-quiz').value;
+            if (index === '') return;
+            currentQuiz = quizzes[index];
+            currentQuestionIndex = 0;
+            answers = [];
+            timeLeft = currentQuiz.questions.length * 60; // 1 min per question
+            document.getElementById('quiz-display').style.display = 'block';
+            startTimer();
+            showQuestion();
+        }
+
+        function startTimer() {
+            timer = setInterval(() => {
+                timeLeft--;
+                const min = Math.floor(timeLeft / 60);
+                const sec = timeLeft % 60;
+                document.getElementById('timer').textContent = `Time: ${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+                if (timeLeft <= 0) finishQuiz();
+            }, 1000);
+        }
+
+        function showQuestion() {
+            if (currentQuestionIndex >= currentQuiz.questions.length) {
+                finishQuiz();
+                return;
+            }
+            const q = currentQuiz.questions[currentQuestionIndex];
+            document.getElementById('question-display').innerHTML = `
+                <div class="question-display">
+                    <h3>Q${currentQuestionIndex + 1}: ${q.question}</h3>
+                    <div class="radio-group">
+                        ${q.options.map((o, i) => `<label><input type="radio" name="answer" value="${i}"> ${o}</label>`).join('')}
+                    </div>
+                </div>
+            `;
+            document.getElementById('next-btn').style.display = 'inline';
+            document.getElementById('finish-btn').style.display = 'none';
+        }
+
+        function nextQuestion() {
+            const selected = document.querySelector('input[name="answer"]:checked');
+            if (!selected) {
+                alert('Please select an answer.');
+                return;
+            }
+            answers.push(parseInt(selected.value));
+            currentQuestionIndex++;
+            if (currentQuestionIndex >= currentQuiz.questions.length) {
+                document.getElementById('next-btn').style.display = 'none';
+                document.getElementById('finish-btn').style.display = 'inline';
+            } else {
+                showQuestion();
+            }
+        }
+
+        function finishQuiz() {
+            clearInterval(timer);
+            document.getElementById('quiz-display').style.display = 'none';
+            let score = 0;
+            currentQuiz.questions.forEach((q, i) => {
+                if (answers[i] === q.correct) score++;
+            });
+            document.getElementById('final-score').textContent = `Score: ${score}/${currentQuiz.questions.length}`;
+            showReview();
+            showSection('review');
+        }
+
+        function showReview() {
+            const display = document.getElementById('review-display');
+            display.innerHTML = currentQuiz.questions.map((q, i) => `
+                <div class="question-item">
+                    <strong>Q${i+1}:</strong> ${q.question}
+                    ${q.options.map((o, j) => {
+                        let className = '';
+                        if (j === answers[i]) className = j === q.correct ? 'correct' : 'incorrect';
+                        else if (j === q.correct) className = 'correct';
+                        return `<div class="option ${className}">${j+1}. ${o}</div>`;
+                    }).join('')}
+                </div>
+            `).join('');
+        }
+
+        function generateShareCode() {
+            const index = document.getElementById('share-select').value;
+            if (index === '') return;
+            const quiz = quizzes[index];
+            document.getElementById('share-text').value = JSON.stringify(quiz);
+        }
+
+        // Load preset data if none
+        if (quizzes.length === 0) {
+            quizzes = [
+                {
+                    name: "Sample Quiz",
+                    questions: [
+                        {
+                            question: "What is 2 + 2?",
+                            options: ["3", "4", "5", "6"],
+                            correct: 1
+                        },
+                        {
+                            question: "Capital of France?",
+                            options: ["London", "Berlin", "Paris", "Madrid"],
+                            correct: 2
+                        }
+                    ]
+                }
+            ];
+            localStorage.setItem('quizzes', JSON.stringify(quizzes));
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Visualizer</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+            transition: all 0.3s ease;
+        }
+        .container.fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 9999;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+            align-items: center;
+        }
+        .controls > div {
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        #canvas {
+            width: 100%;
+            height: 400px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00d9ff;
+            border-radius: 10px;
+            display: block;
+        }
+        .fullscreen #canvas {
+            height: calc(100vh - 200px);
+        }
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .controls > div {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="container">
+        <h1>Audio Visualizer</h1>
+        <div class="controls">
+            <div>
+                <label for="audioFile">Audio File:</label>
+                <input type="file" id="audioFile" accept="audio/*">
+            </div>
+            <button id="micBtn">Use Microphone</button>
+            <div>
+                <label for="vizType">Visualization:</label>
+                <select id="vizType">
+                    <option value="bars">Frequency Bars</option>
+                    <option value="wave">Waveform</option>
+                    <option value="circle">Circular Spectrum</option>
+                </select>
+            </div>
+            <div>
+                <label for="colorTheme">Color Theme:</label>
+                <select id="colorTheme">
+                    <option value="cyan">Cyan</option>
+                    <option value="green">Green</option>
+                    <option value="purple">Purple</option>
+                </select>
+            </div>
+            <button id="playBtn" disabled>Play</button>
+            <button id="fullscreenBtn">Full Screen</button>
+            <button id="recordBtn" disabled>Record</button>
+            <button id="snapshotBtn">Snapshot</button>
+        </div>
+        <canvas id="canvas"></canvas>
+    </div>
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const audioFileInput = document.getElementById('audioFile');
+        const micBtn = document.getElementById('micBtn');
+        const vizTypeSelect = document.getElementById('vizType');
+        const colorThemeSelect = document.getElementById('colorTheme');
+        const playBtn = document.getElementById('playBtn');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const recordBtn = document.getElementById('recordBtn');
+        const snapshotBtn = document.getElementById('snapshotBtn');
+        const container = document.getElementById('container');
+
+        let audioContext;
+        let analyser;
+        let dataArray;
+        let bufferLength;
+        let source;
+        let animationId;
+        let isPlaying = false;
+        let isRecording = false;
+        let mediaRecorder;
+        let recordedChunks = [];
+        let colorTheme = 'cyan';
+
+        const colorThemes = {
+            cyan: { primary: '#00d9ff', secondary: '#0099cc' },
+            green: { primary: '#00ff88', secondary: '#009955' },
+            purple: { primary: '#aa00ff', secondary: '#6600aa' }
+        };
+
+        function initAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 256;
+                bufferLength = analyser.frequencyBinCount;
+                dataArray = new Uint8Array(bufferLength);
+            }
+        }
+
+        function connectSource(src) {
+            if (source) {
+                source.disconnect();
+            }
+            source = src;
+            source.connect(analyser);
+            analyser.connect(audioContext.destination);
+            playBtn.disabled = false;
+            recordBtn.disabled = false;
+        }
+
+        audioFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                initAudioContext();
+                const audio = new Audio(URL.createObjectURL(file));
+                const audioSource = audioContext.createMediaElementSource(audio);
+                connectSource(audioSource);
+                audio.load();
+            }
+        });
+
+        micBtn.addEventListener('click', async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                initAudioContext();
+                const micSource = audioContext.createMediaStreamSource(stream);
+                connectSource(micSource);
+                // For recording
+                mediaRecorder = new MediaRecorder(stream);
+                recordedChunks = [];
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data.size > 0) {
+                        recordedChunks.push(e.data);
+                    }
+                };
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'recorded_audio.webm';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                };
+            } catch (err) {
+                alert('Microphone access denied or not available.');
+            }
+        });
+
+        playBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                audioContext.suspend();
+                playBtn.textContent = 'Play';
+                isPlaying = false;
+            } else {
+                audioContext.resume();
+                playBtn.textContent = 'Pause';
+                isPlaying = true;
+                draw();
+            }
+        });
+
+        recordBtn.addEventListener('click', () => {
+            if (isRecording) {
+                mediaRecorder.stop();
+                recordBtn.textContent = 'Record';
+                isRecording = false;
+            } else {
+                if (mediaRecorder) {
+                    mediaRecorder.start();
+                    recordBtn.textContent = 'Stop Recording';
+                    isRecording = true;
+                }
+            }
+        });
+
+        snapshotBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = 'audio_visualizer_snapshot.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+
+        fullscreenBtn.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                container.requestFullscreen().then(() => {
+                    container.classList.add('fullscreen');
+                });
+            } else {
+                document.exitFullscreen().then(() => {
+                    container.classList.remove('fullscreen');
+                });
+            }
+        });
+
+        colorThemeSelect.addEventListener('change', (e) => {
+            colorTheme = e.target.value;
+        });
+
+        vizTypeSelect.addEventListener('change', () => {
+            if (isPlaying) draw();
+        });
+
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function draw() {
+            if (!isPlaying) return;
+            animationId = requestAnimationFrame(draw);
+
+            const vizType = vizTypeSelect.value;
+            const theme = colorThemes[colorTheme];
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (vizType === 'bars') {
+                analyser.getByteFrequencyData(dataArray);
+                const barWidth = canvas.width / bufferLength * 2.5;
+                let barHeight;
+                let x = 0;
+
+                for (let i = 0; i < bufferLength; i++) {
+                    barHeight = dataArray[i] / 2;
+                    ctx.fillStyle = `rgb(${Math.floor(dataArray[i] * theme.primary.slice(1,3) / 255)}, ${Math.floor(dataArray[i] * theme.primary.slice(3,5) / 255)}, ${Math.floor(dataArray[i] * theme.primary.slice(5,7) / 255)})`;
+                    ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+                    x += barWidth + 1;
+                }
+            } else if (vizType === 'wave') {
+                analyser.getByteTimeDomainData(dataArray);
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = theme.primary;
+                ctx.beginPath();
+
+                const sliceWidth = canvas.width / bufferLength;
+                let x = 0;
+
+                for (let i = 0; i < bufferLength; i++) {
+                    const v = dataArray[i] / 128.0;
+                    const y = v * canvas.height / 2;
+
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+
+                    x += sliceWidth;
+                }
+
+                ctx.stroke();
+            } else if (vizType === 'circle') {
+                analyser.getByteFrequencyData(dataArray);
+                ctx.beginPath();
+                ctx.arc(canvas.width / 2, canvas.height / 2, 100, 0, 2 * Math.PI);
+                ctx.strokeStyle = theme.primary;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                for (let i = 0; i < bufferLength; i++) {
+                    const angle = (i / bufferLength) * 2 * Math.PI;
+                    const radius = 100 + dataArray[i] / 2;
+                    const x = canvas.width / 2 + Math.cos(angle) * radius;
+                    const y = canvas.height / 2 + Math.sin(angle) * radius;
+                    ctx.beginPath();
+                    ctx.arc(x, y, 2, 0, 2 * Math.PI);
+                    ctx.fillStyle = theme.primary;
+                    ctx.fill();
+                }
+            }
+        }
+    </script>
+</body>
+</html>

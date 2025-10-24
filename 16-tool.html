@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro Timer</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        .form-group {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00d9ff;
+        }
+        input, select {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .timer-display {
+            text-align: center;
+            font-size: 48px;
+            text-shadow: 0 0 20px #00d9ff;
+            margin: 20px 0;
+        }
+        .progress-ring {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        svg {
+            transform: rotate(-90deg);
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .task-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .task-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .task-item input[type="checkbox"] {
+            margin-right: 10px;
+        }
+        .task-item.completed {
+            text-decoration: line-through;
+            opacity: 0.5;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+        }
+        .stat-item {
+            text-align: center;
+            padding: 10px;
+            background: rgba(0, 217, 255, 0.1);
+            border-radius: 5px;
+        }
+        .stat-value {
+            font-size: 24px;
+            text-shadow: 0 0 15px #00d9ff;
+        }
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            .timer-display {
+                font-size: 36px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Pomodoro Timer</h1>
+        
+        <div class="section">
+            <h2>Settings</h2>
+            <div class="form-group">
+                <label for="work-time">Work Interval (minutes):</label>
+                <input type="number" id="work-time" value="25" min="1">
+            </div>
+            <div class="form-group">
+                <label for="short-break">Short Break (minutes):</label>
+                <input type="number" id="short-break" value="5" min="1">
+            </div>
+            <div class="form-group">
+                <label for="long-break">Long Break (minutes):</label>
+                <input type="number" id="long-break" value="15" min="1">
+            </div>
+            <button id="save-settings">Save Settings</button>
+        </div>
+        
+        <div class="section">
+            <h2>Timer</h2>
+            <div class="progress-ring">
+                <svg width="200" height="200">
+                    <circle cx="100" cy="100" r="90" fill="none" stroke="#333" stroke-width="10"/>
+                    <circle cx="100" cy="100" r="90" fill="none" stroke="#00d9ff" stroke-width="10" stroke-dasharray="565.48" stroke-dashoffset="565.48" id="progress"/>
+                </svg>
+            </div>
+            <div class="timer-display" id="timer-display">25:00</div>
+            <div id="status">Ready to start</div>
+            <div class="controls">
+                <button id="start">Start</button>
+                <button id="pause">Pause</button>
+                <button id="reset">Reset</button>
+                <button id="skip">Skip</button>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>Task List</h2>
+            <div class="form-group">
+                <input type="text" id="new-task" placeholder="Add a new task">
+                <button id="add-task">Add Task</button>
+            </div>
+            <ul class="task-list" id="task-list">
+                <li class="task-item">
+                    <input type="checkbox" onchange="toggleTask(this)">
+                    <span>Complete project proposal</span>
+                </li>
+                <li class="task-item">
+                    <input type="checkbox" onchange="toggleTask(this)">
+                    <span>Review code changes</span>
+                </li>
+            </ul>
+        </div>
+        
+        <div class="section">
+            <h2>Statistics</h2>
+            <div class="stats">
+                <div class="stat-item">
+                    <div>Total Pomodoros</div>
+                    <div class="stat-value" id="total-pomodoros">0</div>
+                </div>
+                <div class="stat-item">
+                    <div>Total Work Time</div>
+                    <div class="stat-value" id="total-work-time">0 min</div>
+                </div>
+                <div class="stat-item">
+                    <div>Completed Tasks</div>
+                    <div class="stat-value" id="completed-tasks">0</div>
+                </div>
+            </div>
+            <button id="export-stats">Export Statistics</button>
+        </div>
+    </div>
+
+    <script>
+        // Audio notification using Web Audio API
+        function playBeep() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.2);
+        }
+
+        // Load settings and stats from localStorage
+        function loadData() {
+            const workTime = localStorage.getItem('workTime') || 25;
+            const shortBreak = localStorage.getItem('shortBreak') || 5;
+            const longBreak = localStorage.getItem('longBreak') || 15;
+            const totalPomodoros = localStorage.getItem('totalPomodoros') || 0;
+            const totalWorkTime = localStorage.getItem('totalWorkTime') || 0;
+            const completedTasks = localStorage.getItem('completedTasks') || 0;
+            const tasks = JSON.parse(localStorage.getItem('tasks')) || [
+                { text: 'Complete project proposal', completed: false },
+                { text: 'Review code changes', completed: false }
+            ];
+
+            document.getElementById('work-time').value = workTime;
+            document.getElementById('short-break').value = shortBreak;
+            document.getElementById('long-break').value = longBreak;
+            document.getElementById('total-pomodoros').textContent = totalPomodoros;
+            document.getElementById('total-work-time').textContent = totalWorkTime + ' min';
+            document.getElementById('completed-tasks').textContent = completedTasks;
+
+            const taskList = document.getElementById('task-list');
+            taskList.innerHTML = '';
+            tasks.forEach(task => {
+                const li = document.createElement('li');
+                li.className = 'task-item' + (task.completed ? ' completed' : '');
+                li.innerHTML = `<input type="checkbox" onchange="toggleTask(this)" ${task.completed ? 'checked' : ''}><span>${task.text}</span>`;
+                taskList.appendChild(li);
+            });
+        }
+
+        // Save settings and stats to localStorage
+        function saveData() {
+            localStorage.setItem('workTime', document.getElementById('work-time').value);
+            localStorage.setItem('shortBreak', document.getElementById('short-break').value);
+            localStorage.setItem('longBreak', document.getElementById('long-break').value);
+            localStorage.setItem('totalPomodoros', document.getElementById('total-pomodoros').textContent);
+            localStorage.setItem('totalWorkTime', parseInt(document.getElementById('total-work-time').textContent));
+            localStorage.setItem('completedTasks', document.getElementById('completed-tasks').textContent);
+
+            const tasks = [];
+            document.querySelectorAll('#task-list .task-item').forEach(item => {
+                tasks.push({
+                    text: item.querySelector('span').textContent,
+                    completed: item.querySelector('input').checked
+                });
+            });
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+        }
+
+        // Timer variables
+        let timer;
+        let isRunning = false;
+        let timeLeft;
+        let totalTime;
+        let currentState = 'idle'; // idle, work, shortBreak, longBreak
+        let pomodoroCount = 0;
+
+        // Update timer display
+        function updateDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timer-display').textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            const progress = document.getElementById('progress');
+            const circumference = 565.48;
+            const offset = circumference - (timeLeft / totalTime) * circumference;
+            progress.style.strokeDashoffset = offset;
+        }
+
+        // Start timer
+        function startTimer() {
+            if (isRunning) return;
+            isRunning = true;
+            if (currentState === 'idle') {
+                currentState = 'work';
+                timeLeft = parseInt(document.getElementById('work-time').value) * 60;
+                totalTime = timeLeft;
+                document.getElementById('status').textContent = 'Work session';
+            }
+            updateDisplay();
+            timer = setInterval(() => {
+                timeLeft--;
+                updateDisplay();
+                if (timeLeft <= 0) {
+                    playBeep();
+                    nextState();
+                }
+            }, 1000);
+        }
+
+        // Pause timer
+        function pauseTimer() {
+            clearInterval(timer);
+            isRunning = false;
+        }
+
+        // Reset timer
+        function resetTimer() {
+            pauseTimer();
+            currentState = 'idle';
+            timeLeft = parseInt(document.getElementById('work-time').value) * 60;
+            totalTime = timeLeft;
+            pomodoroCount = 0;
+            updateDisplay();
+            document.getElementById('status').textContent = 'Ready to start';
+        }
+
+        // Skip current interval
+        function skipTimer() {
+            timeLeft = 0;
+        }
+
+        // Move to next state
+        function nextState() {
+            if (currentState === 'work') {
+                pomodoroCount++;
+                document.getElementById('total-pomodoros').textContent = parseInt(document.getElementById('total-pomodoros').textContent) + 1;
+                document.getElementById('total-work-time').textContent = parseInt(document.getElementById('total-work-time').textContent) + parseInt(document.getElementById('work-time').value) + ' min';
+                if (pomodoroCount % 4 === 0) {
+                    currentState = 'longBreak';
+                    timeLeft = parseInt(document.getElementById('long-break').value) * 60;
+                    document.getElementById('status').textContent = 'Long break';
+                } else {
+                    currentState = 'shortBreak';
+                    timeLeft = parseInt(document.getElementById('short-break').value) * 60;
+                    document.getElementById('status').textContent = 'Short break';
+                }
+            } else {
+                currentState = 'work';
+                timeLeft = parseInt(document.getElementById('work-time').value) * 60;
+                document.getElementById('status').textContent = 'Work session';
+            }
+            totalTime = timeLeft;
+        }
+
+        // Toggle task completion
+        function toggleTask(checkbox) {
+            const item = checkbox.parentElement;
+            if (checkbox.checked) {
+                item.classList.add('completed');
+                document.getElementById('completed-tasks').textContent = parseInt(document.getElementById('completed-tasks').textContent) + 1;
+            } else {
+                item.classList.remove('completed');
+                document.getElementById('completed-tasks').textContent = parseInt(document.getElementById('completed-tasks').textContent) - 1;
+            }
+            saveData();
+        }
+
+        // Add new task
+        function addTask() {
+            const input = document.getElementById('new-task');
+            const text = input.value.trim();
+            if (text) {
+                const li = document.createElement('li');
+                li.className = 'task-item';
+                li.innerHTML = `<input type="checkbox" onchange="toggleTask(this)"><span>${text}</span>`;
+                document.getElementById('task-list').appendChild(li);
+                input.value = '';
+                saveData();
+            }
+        }
+
+        // Export statistics
+        function exportStats() {
+            const data = {
+                totalPomodoros: document.getElementById('total-pomodoros').textContent,
+                totalWorkTime: document.getElementById('total-work-time').textContent,
+                completedTasks: document.getElementById('completed-tasks').textContent,
+                tasks: []
+            };
+            document.querySelectorAll('#task-list .task-item').forEach(item => {
+                data.tasks.push({
+                    text: item.querySelector('span').textContent,
+                    completed: item.querySelector('input').checked
+                });
+            });
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'pomodoro-stats.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Event listeners
+        document.getElementById('start').addEventListener('click', startTimer);
+        document.getElementById('pause').addEventListener('click', pauseTimer);
+        document.getElementById('reset').addEventListener('click', resetTimer);
+        document.getElementById('skip').addEventListener('click', skipTimer);
+        document.getElementById('save-settings').addEventListener('click', saveData);
+        document.getElementById('add-task').addEventListener('click', addTask);
+        document.getElementById('new-task').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTask();
+        });
+        document.getElementById('export-stats').addEventListener('click', exportStats);
+
+        // Initialize
+        loadData();
+        resetTimer();
+    </script>
+</body>
+</html>

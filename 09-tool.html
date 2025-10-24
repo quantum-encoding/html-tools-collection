@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RegEx Tester & Debugger</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1, h2 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        .options {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .options label {
+            display: flex;
+            align-items: center;
+            margin: 0;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .matches, .groups, .explanation, .test-cases {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        .highlight {
+            background-color: rgba(0, 217, 255, 0.3);
+            color: #00d9ff;
+        }
+        .group-highlight {
+            background-color: rgba(255, 0, 255, 0.3);
+            color: #ff00ff;
+        }
+        .common-patterns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .test-cases select {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        .export-btn {
+            margin-top: 20px;
+        }
+        @media (max-width: 768px) {
+            .options {
+                flex-direction: column;
+            }
+            .common-patterns {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>RegEx Tester & Debugger</h1>
+        <div class="form-group">
+            <label for="regex">Regular Expression:</label>
+            <input type="text" id="regex" placeholder="Enter regex here (e.g., \w+)">
+            <button id="test-btn">Test Regex</button>
+        </div>
+        <div class="form-group">
+            <label for="test-string">Test String:</label>
+            <textarea id="test-string" placeholder="Enter text to test against"></textarea>
+        </div>
+        <div class="options">
+            <label><input type="checkbox" id="global"> Global (g)</label>
+            <label><input type="checkbox" id="multiline"> Multiline (m)</label>
+            <label><input type="checkbox" id="case-insensitive"> Case Insensitive (i)</label>
+        </div>
+        <div class="matches">
+            <h2>Matches</h2>
+            <div id="matches-output"></div>
+        </div>
+        <div class="groups">
+            <h2>Captured Groups</h2>
+            <div id="groups-output"></div>
+        </div>
+        <div class="common-patterns">
+            <h2>Common Patterns</h2>
+            <button onclick="insertPattern('\\d+')">Digits (\d+)</button>
+            <button onclick="insertPattern('\\w+')">Word Characters (\w+)</button>
+            <button onclick="insertPattern('[a-zA-Z]+')">Letters</button>
+            <button onclick="insertPattern('\\s+')">Whitespace</button>
+            <button onclick="insertPattern('^')">Start of String</button>
+            <button onclick="insertPattern('$')">End of String</button>
+            <button onclick="insertPattern('.*')">Any Characters</button>
+            <button onclick="insertPattern('(\\d{3})-(\\d{3})-(\\d{4})')">Phone Number</button>
+        </div>
+        <div class="explanation">
+            <h2>Explanation</h2>
+            <div id="explanation-text">Enter a regex and test string to see an explanation.</div>
+        </div>
+        <div class="test-cases">
+            <h2>Test Cases</h2>
+            <select id="test-cases-select">
+                <option value="">Select a preset</option>
+                <option value="email">Email Addresses</option>
+                <option value="phone">Phone Numbers</option>
+                <option value="url">URLs</option>
+                <option value="date">Dates (MM/DD/YYYY)</option>
+                <option value="ip">IP Addresses</option>
+            </select>
+            <button id="load-test">Load Test Case</button>
+        </div>
+        <button class="export-btn" onclick="exportData()">Export Regex & Test Data</button>
+    </div>
+    <script>
+        const regexInput = document.getElementById('regex');
+        const testStringInput = document.getElementById('test-string');
+        const globalCheck = document.getElementById('global');
+        const multilineCheck = document.getElementById('multiline');
+        const caseInsensitiveCheck = document.getElementById('case-insensitive');
+        const matchesOutput = document.getElementById('matches-output');
+        const groupsOutput = document.getElementById('groups-output');
+        const explanationText = document.getElementById('explanation-text');
+        const testBtn = document.getElementById('test-btn');
+        const loadTestBtn = document.getElementById('load-test');
+        const testCasesSelect = document.getElementById('test-cases-select');
+
+        // Preset test cases
+        const testCases = {
+            email: { regex: '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}', string: 'Contact us at support@example.com or info@test.org for more details.' },
+            phone: { regex: '\\(\\d{3}\\) \\d{3}-\\d{4}', string: 'Call me at (123) 456-7890 or (987) 654-3210.' },
+            url: { regex: 'https?://[\\w.-]+\\.[a-zA-Z]{2,}[\\w/?=&.-]*', string: 'Visit https://www.example.com or http://test.net/page?q=1 for info.' },
+            date: { regex: '\\d{2}/\\d{2}/\\d{4}', string: 'Events on 12/25/2023 and 01/01/2024.' },
+            ip: { regex: '\\b\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\b', string: 'Server IPs: 192.168.1.1 and 10.0.0.1.' }
+        };
+
+        // Insert pattern into regex input
+        function insertPattern(pattern) {
+            const current = regexInput.value;
+            regexInput.value = current + pattern;
+            testRegex();
+        }
+
+        // Load test case
+        loadTestBtn.addEventListener('click', () => {
+            const selected = testCasesSelect.value;
+            if (selected && testCases[selected]) {
+                regexInput.value = testCases[selected].regex;
+                testStringInput.value = testCases[selected].string;
+                testRegex();
+            }
+        });
+
+        // Test regex function
+        function testRegex() {
+            const regexStr = regexInput.value;
+            const testStr = testStringInput.value;
+            let flags = '';
+            if (globalCheck.checked) flags += 'g';
+            if (multilineCheck.checked) flags += 'm';
+            if (caseInsensitiveCheck.checked) flags += 'i';
+
+            matchesOutput.innerHTML = '';
+            groupsOutput.innerHTML = '';
+            explanationText.innerHTML = '';
+
+            if (!regexStr) {
+                matchesOutput.innerHTML = 'No regex entered.';
+                return;
+            }
+
+            try {
+                const regex = new RegExp(regexStr, flags);
+                const matches = [];
+                let match;
+                if (flags.includes('g')) {
+                    match = regex.exec(testStr);
+                    while (match) {
+                        matches.push(match);
+                        match = regex.exec(testStr);
+                    }
+                } else {
+                    match = regex.exec(testStr);
+                    if (match) matches.push(match);
+                }
+
+                if (matches.length > 0) {
+                    // Highlight matches in test string
+                    let highlighted = testStr;
+                    for (const m of matches) {
+                        const start = m.index;
+                        const end = start + m[0].length;
+                        highlighted = highlighted.replace(m[0], `<span class="highlight">${m[0]}</span>`);
+                    }
+                    matchesOutput.innerHTML = `<p>Highlighted string:</p><div>${highlighted}</div>`;
+                    matchesOutput.innerHTML += `<p>Match details:</p><ul>`;
+                    matches.forEach((m, i) => {
+                        matchesOutput.innerHTML += `<li>Match ${i+1}: "${m[0]}" at index ${m.index}</li>`;
+                    });
+                    matchesOutput.innerHTML += `</ul>`;
+
+                    // Show captured groups
+                    if (matches[0].length > 1) {
+                        groupsOutput.innerHTML = '<ul>';
+                        for (let i = 1; i < matches[0].length; i++) {
+                            groupsOutput.innerHTML += `<li>Group ${i}: "${matches[0][i]}"</li>`;
+                        }
+                        groupsOutput.innerHTML += '</ul>';
+                    } else {
+                        groupsOutput.innerHTML = 'No captured groups.';
+                    }
+                } else {
+                    matchesOutput.innerHTML = 'No matches found.';
+                }
+
+                // Simple explanation
+                explanationText.innerHTML = generateExplanation(regexStr, flags);
+
+            } catch (e) {
+                matchesOutput.innerHTML = `Error: ${e.message}`;
+            }
+        }
+
+        // Simple regex explanation generator
+        function generateExplanation(regexStr, flags) {
+            let explanation = `Regex: ${regexStr}<br>`;
+            if (flags) explanation += `Flags: ${flags}<br>`;
+            explanation += 'Explanation:<br>';
+            // Basic breakdowns
+            if (regexStr.includes('\\d')) explanation += '- \\d matches digits<br>';
+            if (regexStr.includes('\\w')) explanation += '- \\w matches word characters<br>';
+            if (regexStr.includes('\\s')) explanation += '- \\s matches whitespace<br>';
+            if (regexStr.includes('^')) explanation += '- ^ matches start of string/line<br>';
+            if (regexStr.includes('$')) explanation += '- $ matches end of string/line<br>';
+            if (regexStr.includes('*')) explanation += '- * matches zero or more<br>';
+            if (regexStr.includes('+')) explanation += '- + matches one or more<br>';
+            if (regexStr.includes('?')) explanation += '- ? matches zero or one<br>';
+            if (regexStr.includes('[')) explanation += '- [] defines a character set<br>';
+            if (regexStr.includes('(')) explanation += '- () creates a capturing group<br>';
+            if (!explanation.includes('-')) explanation += 'No common patterns detected. Refer to regex documentation.';
+            return explanation;
+        }
+
+        // Export data
+        function exportData() {
+            const data = {
+                regex: regexInput.value,
+                testString: testStringInput.value,
+                flags: {
+                    global: globalCheck.checked,
+                    multiline: multilineCheck.checked,
+                    caseInsensitive: caseInsensitiveCheck.checked
+                }
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'regex-test-data.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Event listeners for live testing
+        regexInput.addEventListener('input', testRegex);
+        testStringInput.addEventListener('input', testRegex);
+        globalCheck.addEventListener('change', testRegex);
+        multilineCheck.addEventListener('change', testRegex);
+        caseInsensitiveCheck.addEventListener('change', testRegex);
+        testBtn.addEventListener('click', testRegex);
+
+        // Initial load
+        testRegex();
+    </script>
+</body>
+</html>

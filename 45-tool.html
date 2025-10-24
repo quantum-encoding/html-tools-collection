@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metronome</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+            text-align: center;
+        }
+        h1 {
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+        .control-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+            font-size: 1em;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 10px;
+            background: rgba(0, 217, 255, 0.2);
+            outline: none;
+            border-radius: 5px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #00d9ff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.8);
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+            font-family: inherit;
+            font-size: 1em;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .start-stop {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+        }
+        .start-stop:hover {
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.8);
+        }
+        .visual {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: rgba(0, 217, 255, 0.2);
+            margin: 20px auto;
+            transition: all 0.1s ease;
+            border: 2px solid #00d9ff;
+        }
+        .flash {
+            background: rgba(0, 217, 255, 0.8) !important;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 1) !important;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .preset-buttons button {
+            flex: 1;
+            min-width: 100px;
+        }
+        .tap-tempo {
+            margin-top: 20px;
+        }
+        .bpm-display {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Metronome</h1>
+        <div class="bpm-display" id="bpm-display">120 BPM</div>
+        <div class="control-group">
+            <label for="bpm-slider">BPM:</label>
+            <input type="range" id="bpm-slider" min="40" max="300" value="120" step="1">
+            <input type="number" id="bpm-input" min="40" max="300" value="120">
+        </div>
+        <div class="control-group">
+            <label for="time-signature">Time Signature:</label>
+            <select id="time-signature">
+                <option value="4/4">4/4</option>
+                <option value="3/4">3/4</option>
+                <option value="2/4">2/4</option>
+                <option value="6/8">6/8</option>
+            </select>
+        </div>
+        <div class="control-group">
+            <label for="subdivision">Subdivision:</label>
+            <select id="subdivision">
+                <option value="1">Quarter Notes</option>
+                <option value="2">Eighth Notes</option>
+                <option value="4">Sixteenth Notes</option>
+            </select>
+        </div>
+        <div class="preset-buttons">
+            <button id="preset-60">60 BPM</button>
+            <button id="preset-120">120 BPM</button>
+            <button id="preset-180">180 BPM</button>
+        </div>
+        <button id="start-stop" class="start-stop">Start</button>
+        <button id="tap-tempo" class="tap-tempo">Tap Tempo</button>
+        <div class="visual" id="visual"></div>
+        <div class="control-group">
+            <button id="save-preset">Save Preset</button>
+            <button id="load-preset">Load Preset</button>
+        </div>
+    </div>
+    <script>
+        class Metronome {
+            constructor() {
+                this.audioContext = null;
+                this.intervalId = null;
+                this.isPlaying = false;
+                this.bpm = 120;
+                this.timeSignature = [4, 4];
+                this.subdivision = 1;
+                this.currentBeat = 0;
+                this.tapTimes = [];
+                this.visualElement = document.getElementById('visual');
+                this.init();
+            }
+
+            init() {
+                this.bindEvents();
+                this.loadSettings();
+            }
+
+            bindEvents() {
+                const bpmSlider = document.getElementById('bpm-slider');
+                const bpmInput = document.getElementById('bpm-input');
+                const timeSigSelect = document.getElementById('time-signature');
+                const subdivisionSelect = document.getElementById('subdivision');
+                const startStopBtn = document.getElementById('start-stop');
+                const tapTempoBtn = document.getElementById('tap-tempo');
+                const preset60 = document.getElementById('preset-60');
+                const preset120 = document.getElementById('preset-120');
+                const preset180 = document.getElementById('preset-180');
+                const saveBtn = document.getElementById('save-preset');
+                const loadBtn = document.getElementById('load-preset');
+
+                bpmSlider.addEventListener('input', (e) => {
+                    this.bpm = parseInt(e.target.value);
+                    bpmInput.value = this.bpm;
+                    this.updateDisplay();
+                });
+
+                bpmInput.addEventListener('input', (e) => {
+                    this.bpm = parseInt(e.target.value) || 120;
+                    bpmSlider.value = this.bpm;
+                    this.updateDisplay();
+                });
+
+                timeSigSelect.addEventListener('change', (e) => {
+                    const [num, den] = e.target.value.split('/').map(Number);
+                    this.timeSignature = [num, den];
+                });
+
+                subdivisionSelect.addEventListener('change', (e) => {
+                    this.subdivision = parseInt(e.target.value);
+                });
+
+                startStopBtn.addEventListener('click', () => this.togglePlay());
+
+                tapTempoBtn.addEventListener('click', () => this.tapTempo());
+
+                preset60.addEventListener('click', () => this.setBPM(60));
+                preset120.addEventListener('click', () => this.setBPM(120));
+                preset180.addEventListener('click', () => this.setBPM(180));
+
+                saveBtn.addEventListener('click', () => this.savePreset());
+                loadBtn.addEventListener('click', () => this.loadPreset());
+            }
+
+            setBPM(bpm) {
+                this.bpm = bpm;
+                document.getElementById('bpm-slider').value = bpm;
+                document.getElementById('bpm-input').value = bpm;
+                this.updateDisplay();
+            }
+
+            updateDisplay() {
+                document.getElementById('bpm-display').textContent = `${this.bpm} BPM`;
+            }
+
+            togglePlay() {
+                if (this.isPlaying) {
+                    this.stop();
+                } else {
+                    this.start();
+                }
+            }
+
+            start() {
+                if (!this.audioContext) {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                this.isPlaying = true;
+                document.getElementById('start-stop').textContent = 'Stop';
+                this.scheduleTicks();
+            }
+
+            stop() {
+                this.isPlaying = false;
+                document.getElementById('start-stop').textContent = 'Start';
+                if (this.intervalId) {
+                    clearInterval(this.intervalId);
+                    this.intervalId = null;
+                }
+                this.visualElement.classList.remove('flash');
+            }
+
+            scheduleTicks() {
+                const interval = (60 / this.bpm) / this.subdivision * 1000;
+                this.intervalId = setInterval(() => {
+                    this.tick();
+                }, interval);
+            }
+
+            tick() {
+                this.playSound();
+                this.flashVisual();
+                this.currentBeat = (this.currentBeat + 1) % (this.timeSignature[0] * this.subdivision);
+            }
+
+            playSound() {
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                oscillator.frequency.setValueAtTime(this.currentBeat % this.subdivision === 0 ? 1000 : 800, this.audioContext.currentTime);
+                gainNode.gain.setValueAtTime(0.1, this.audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + 0.1);
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + 0.1);
+            }
+
+            flashVisual() {
+                this.visualElement.classList.add('flash');
+                setTimeout(() => {
+                    this.visualElement.classList.remove('flash');
+                }, 100);
+            }
+
+            tapTempo() {
+                const now = Date.now();
+                this.tapTimes.push(now);
+                if (this.tapTimes.length > 4) {
+                    this.tapTimes.shift();
+                }
+                if (this.tapTimes.length >= 2) {
+                    const intervals = [];
+                    for (let i = 1; i < this.tapTimes.length; i++) {
+                        intervals.push(this.tapTimes[i] - this.tapTimes[i - 1]);
+                    }
+                    const avgInterval = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+                    const bpm = Math.round(60000 / avgInterval);
+                    if (bpm >= 40 && bpm <= 300) {
+                        this.setBPM(bpm);
+                    }
+                }
+            }
+
+            savePreset() {
+                const preset = {
+                    bpm: this.bpm,
+                    timeSignature: this.timeSignature,
+                    subdivision: this.subdivision
+                };
+                localStorage.setItem('metronome-preset', JSON.stringify(preset));
+                alert('Preset saved!');
+            }
+
+            loadPreset() {
+                const preset = localStorage.getItem('metronome-preset');
+                if (preset) {
+                    const data = JSON.parse(preset);
+                    this.bpm = data.bpm;
+                    this.timeSignature = data.timeSignature;
+                    this.subdivision = data.subdivision;
+                    document.getElementById('bpm-slider').value = this.bpm;
+                    document.getElementById('bpm-input').value = this.bpm;
+                    document.getElementById('time-signature').value = `${this.timeSignature[0]}/${this.timeSignature[1]}`;
+                    document.getElementById('subdivision').value = this.subdivision;
+                    this.updateDisplay();
+                    alert('Preset loaded!');
+                } else {
+                    alert('No preset found!');
+                }
+            }
+
+            loadSettings() {
+                // Load from localStorage if available
+                this.loadPreset();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            new Metronome();
+        });
+    </script>
+</body>
+</html>

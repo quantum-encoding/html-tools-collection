@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASCII Art Generator</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="file"], input[type="text"], input[type="number"], textarea {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        input[type="checkbox"] {
+            margin-left: 10px;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        #ascii-output {
+            margin-top: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+            white-space: pre;
+            overflow-x: auto;
+            font-size: 12px;
+            line-height: 1;
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .preset-buttons button {
+            flex: 1;
+        }
+        canvas {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ASCII Art Generator</h1>
+        <div class="preset-buttons">
+            <button onclick="setPreset('standard')">Standard</button>
+            <button onclick="setPreset('blocks')">Blocks</button>
+            <button onclick="setPreset('minimal')">Minimal</button>
+        </div>
+        <div class="form-group">
+            <label for="image-upload">Upload Image:</label>
+            <input type="file" id="image-upload" accept="image/*">
+        </div>
+        <div class="input-row">
+            <div class="form-group">
+                <label for="char-set">Character Set:</label>
+                <textarea id="char-set" rows="2" placeholder="Enter characters from dark to light">@%#*+=-:. </textarea>
+            </div>
+            <div class="form-group">
+                <label for="width">Width (characters):</label>
+                <input type="number" id="width" value="80" min="10" max="200">
+            </div>
+            <div class="form-group">
+                <label for="invert">Invert Colors:</label>
+                <input type="checkbox" id="invert">
+            </div>
+        </div>
+        <button onclick="generateASCII()">Generate ASCII Art</button>
+        <div id="ascii-output"></div>
+        <div>
+            <button onclick="copyASCII()">Copy ASCII</button>
+            <button onclick="downloadASCII()">Download ASCII</button>
+        </div>
+    </div>
+    <canvas id="canvas"></canvas>
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const output = document.getElementById('ascii-output');
+
+        function setPreset(type) {
+            const charSet = document.getElementById('char-set');
+            if (type === 'standard') {
+                charSet.value = '@%#*+=-:. ';
+            } else if (type === 'blocks') {
+                charSet.value = '█▓▒░ ';
+            } else if (type === 'minimal') {
+                charSet.value = '#. ';
+            }
+        }
+
+        function generateASCII() {
+            const fileInput = document.getElementById('image-upload');
+            const charSet = document.getElementById('char-set').value;
+            const width = parseInt(document.getElementById('width').value);
+            const invert = document.getElementById('invert').checked;
+
+            if (!fileInput.files[0]) {
+                alert('Please upload an image.');
+                return;
+            }
+
+            const img = new Image();
+            img.onload = function() {
+                const height = Math.floor((img.height / img.width) * width);
+                canvas.width = width;
+                canvas.height = height;
+                ctx.drawImage(img, 0, 0, width, height);
+
+                const imageData = ctx.getImageData(0, 0, width, height);
+                const data = imageData.data;
+                let ascii = '';
+
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        const index = (y * width + x) * 4;
+                        const r = data[index];
+                        const g = data[index + 1];
+                        const b = data[index + 2];
+                        const brightness = (r + g + b) / 3;
+                        const charIndex = invert ? Math.floor((255 - brightness) / 255 * (charSet.length - 1)) : Math.floor(brightness / 255 * (charSet.length - 1));
+                        ascii += charSet[charIndex] || ' ';
+                    }
+                    ascii += '\n';
+                }
+                output.textContent = ascii;
+            };
+            img.src = URL.createObjectURL(fileInput.files[0]);
+        }
+
+        function copyASCII() {
+            const ascii = output.textContent;
+            if (!ascii) {
+                alert('No ASCII art to copy.');
+                return;
+            }
+            navigator.clipboard.writeText(ascii).then(() => {
+                alert('ASCII art copied to clipboard!');
+            }).catch(err => {
+                alert('Failed to copy: ' + err);
+            });
+        }
+
+        function downloadASCII() {
+            const ascii = output.textContent;
+            if (!ascii) {
+                alert('No ASCII art to download.');
+                return;
+            }
+            const blob = new Blob([ascii], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ascii_art.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>

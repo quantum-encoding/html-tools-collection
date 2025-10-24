@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        select, input[type="checkbox"] {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .weather-section {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        .current-weather, .forecast {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        .weather-icon {
+            font-size: 4em;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .temp {
+            font-size: 3em;
+            text-align: center;
+            text-shadow: 0 0 20px #00d9ff;
+        }
+        .forecast-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: rgba(0, 217, 255, 0.1);
+            border-radius: 5px;
+        }
+        #chart-container {
+            margin-top: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+        }
+        .export-btn {
+            text-align: center;
+            margin-top: 20px;
+        }
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+            }
+            .weather-section {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Weather Dashboard</h1>
+        <div class="controls">
+            <div class="form-group">
+                <label for="location-select">Select Location:</label>
+                <select id="location-select">
+                    <option value="New York">New York</option>
+                    <option value="London">London</option>
+                    <option value="Tokyo">Tokyo</option>
+                    <option value="Sydney">Sydney</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="units-toggle">Units:</label>
+                <input type="checkbox" id="units-toggle"> Fahrenheit (check for °F, uncheck for °C)
+            </div>
+        </div>
+        <div class="weather-section">
+            <div class="current-weather">
+                <h2>Current Weather</h2>
+                <div class="weather-icon" id="weather-icon">☀️</div>
+                <div class="temp" id="current-temp">22°C</div>
+                <p id="current-details">Sunny, Humidity: 65%, Wind: 10 km/h</p>
+            </div>
+            <div class="forecast">
+                <h2>5-Day Forecast</h2>
+                <div id="forecast-list"></div>
+            </div>
+        </div>
+        <div id="chart-container">
+            <h2>Temperature Chart</h2>
+            <canvas id="tempChart"></canvas>
+        </div>
+        <div class="export-btn">
+            <button onclick="exportData()">Export Weather Data</button>
+        </div>
+    </div>
+    <script>
+        const weatherData = {
+            "New York": {
+                current: { temp: 22, condition: "Sunny", humidity: 65, wind: 10, icon: "☀️" },
+                forecast: [
+                    { day: "Mon", temp: 22, condition: "Sunny" },
+                    { day: "Tue", temp: 24, condition: "Partly Cloudy" },
+                    { day: "Wed", temp: 20, condition: "Rainy" },
+                    { day: "Thu", temp: 18, condition: "Cloudy" },
+                    { day: "Fri", temp: 21, condition: "Sunny" }
+                ]
+            },
+            "London": {
+                current: { temp: 15, condition: "Cloudy", humidity: 70, wind: 15, icon: "☁️" },
+                forecast: [
+                    { day: "Mon", temp: 15, condition: "Cloudy" },
+                    { day: "Tue", temp: 17, condition: "Rainy" },
+                    { day: "Wed", temp: 14, condition: "Windy" },
+                    { day: "Thu", temp: 16, condition: "Sunny" },
+                    { day: "Fri", temp: 18, condition: "Partly Cloudy" }
+                ]
+            },
+            "Tokyo": {
+                current: { temp: 25, condition: "Hot", humidity: 60, wind: 8, icon: "🌞" },
+                forecast: [
+                    { day: "Mon", temp: 25, condition: "Hot" },
+                    { day: "Tue", temp: 26, condition: "Sunny" },
+                    { day: "Wed", temp: 24, condition: "Thunder" },
+                    { day: "Thu", temp: 23, condition: "Cloudy" },
+                    { day: "Fri", temp: 25, condition: "Sunny" }
+                ]
+            },
+            "Sydney": {
+                current: { temp: 28, condition: "Sunny", humidity: 55, wind: 12, icon: "🌞" },
+                forecast: [
+                    { day: "Mon", temp: 28, condition: "Sunny" },
+                    { day: "Tue", temp: 27, condition: "Partly Cloudy" },
+                    { day: "Wed", temp: 29, condition: "Hot" },
+                    { day: "Thu", temp: 26, condition: "Rainy" },
+                    { day: "Fri", temp: 28, condition: "Sunny" }
+                ]
+            }
+        };
+
+        let currentLocation = "New York";
+        let isFahrenheit = false;
+        let tempChart;
+
+        function updateDisplay() {
+            const data = weatherData[currentLocation];
+            const temp = isFahrenheit ? Math.round(data.current.temp * 9/5 + 32) : data.current.temp;
+            const unit = isFahrenheit ? "°F" : "°C";
+            const windUnit = isFahrenheit ? "mph" : "km/h";
+            const wind = isFahrenheit ? Math.round(data.current.wind * 0.621371) : data.current.wind;
+
+            document.getElementById("weather-icon").textContent = data.current.icon;
+            document.getElementById("current-temp").textContent = `${temp}${unit}`;
+            document.getElementById("current-details").textContent = `${data.current.condition}, Humidity: ${data.current.humidity}%, Wind: ${wind} ${windUnit}`;
+
+            const forecastList = document.getElementById("forecast-list");
+            forecastList.innerHTML = "";
+            data.forecast.forEach(day => {
+                const tempDay = isFahrenheit ? Math.round(day.temp * 9/5 + 32) : day.temp;
+                const item = document.createElement("div");
+                item.className = "forecast-item";
+                item.innerHTML = `<strong>${day.day}</strong> ${day.condition} ${tempDay}${unit}`;
+                forecastList.appendChild(item);
+            });
+
+            updateChart();
+        }
+
+        function updateChart() {
+            const data = weatherData[currentLocation];
+            const labels = data.forecast.map(d => d.day);
+            const temps = data.forecast.map(d => isFahrenheit ? Math.round(d.temp * 9/5 + 32) : d.temp);
+
+            if (tempChart) {
+                tempChart.destroy();
+            }
+
+            const ctx = document.getElementById("tempChart").getContext("2d");
+            tempChart = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: `Temperature (${isFahrenheit ? "°F" : "°C"})`,
+                        data: temps,
+                        borderColor: "#00d9ff",
+                        backgroundColor: "rgba(0, 217, 255, 0.2)",
+                        borderWidth: 2,
+                        pointBackgroundColor: "#00d9ff",
+                        pointBorderColor: "#00d9ff",
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: "#00d9ff"
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                color: "#00d9ff"
+                            },
+                            grid: {
+                                color: "rgba(0, 217, 255, 0.2)"
+                            }
+                        },
+                        y: {
+                            ticks: {
+                                color: "#00d9ff"
+                            },
+                            grid: {
+                                color: "rgba(0, 217, 255, 0.2)"
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function exportData() {
+            const data = weatherData[currentLocation];
+            const jsonData = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonData], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${currentLocation}_weather_data.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        document.getElementById("location-select").addEventListener("change", (e) => {
+            currentLocation = e.target.value;
+            updateDisplay();
+        });
+
+        document.getElementById("units-toggle").addEventListener("change", (e) => {
+            isFahrenheit = e.target.checked;
+            updateDisplay();
+        });
+
+        // Initialize
+        updateDisplay();
+    </script>
+</body>
+</html>

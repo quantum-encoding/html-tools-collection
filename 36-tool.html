@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Beautifier</title>
+    <script src="https://cdn.jsdelivr.net/npm/prettier@2.8.8/standalone.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/prettier@2.8.8/parser-babel.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/prettier@2.8.8/parser-html.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/prettier@2.8.8/parser-postcss.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/prettier@2.8.8/parser-json.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/terser@5.16.1/dist/bundle.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-dark.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        select, input, textarea {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        textarea {
+            min-height: 200px;
+            resize: vertical;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        #output-container {
+            margin-top: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        #output {
+            background: transparent;
+            color: inherit;
+            font-family: inherit;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .button-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        @media (max-width: 768px) {
+            .input-row {
+                flex-direction: column;
+            }
+            .button-row {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Code Beautifier</h1>
+        <div class="form-group">
+            <label for="language">Language:</label>
+            <select id="language">
+                <option value="javascript">JavaScript</option>
+                <option value="html">HTML</option>
+                <option value="css">CSS</option>
+                <option value="json">JSON</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="input">Input Code:</label>
+            <textarea id="input" placeholder="Paste your code here"></textarea>
+        </div>
+        <div class="input-row">
+            <div class="form-group">
+                <label for="indent-size">Indent Size:</label>
+                <input type="number" id="indent-size" value="2" min="1" max="8">
+            </div>
+            <div class="form-group">
+                <label for="use-tabs">Use Tabs:</label>
+                <input type="checkbox" id="use-tabs">
+            </div>
+        </div>
+        <div class="button-row">
+            <button id="beautify">Beautify</button>
+            <button id="minify">Minify</button>
+            <button id="copy">Copy to Clipboard</button>
+            <button id="export">Export as File</button>
+            <button id="example">Load Example</button>
+        </div>
+        <div id="output-container">
+            <h2>Output:</h2>
+            <pre id="output"><code id="code"></code></pre>
+        </div>
+    </div>
+    <script>
+        const input = document.getElementById('input');
+        const output = document.getElementById('output');
+        const code = document.getElementById('code');
+        const language = document.getElementById('language');
+        const indentSize = document.getElementById('indent-size');
+        const useTabs = document.getElementById('use-tabs');
+
+        function getParser(lang) {
+            switch(lang) {
+                case 'javascript': return 'babel';
+                case 'html': return 'html';
+                case 'css': return 'css';
+                case 'json': return 'json';
+                default: return 'babel';
+            }
+        }
+
+        function beautify() {
+            const lang = language.value;
+            const parser = getParser(lang);
+            const options = {
+                parser: parser,
+                tabWidth: parseInt(indentSize.value),
+                useTabs: useTabs.checked,
+                semi: true,
+                singleQuote: true
+            };
+            try {
+                const formatted = prettier.format(input.value, options);
+                output.textContent = formatted;
+                code.className = `language-${lang}`;
+                Prism.highlightElement(code);
+            } catch (e) {
+                output.textContent = 'Error: ' + e.message;
+            }
+        }
+
+        function minify() {
+            const lang = language.value;
+            try {
+                if (lang === 'javascript') {
+                    const minified = Terser.minify(input.value).code;
+                    output.textContent = minified;
+                } else {
+                    // Simple minify for other languages
+                    const minified = input.value.replace(/\s+/g, ' ').trim();
+                    output.textContent = minified;
+                }
+                code.className = `language-${lang}`;
+                Prism.highlightElement(code);
+            } catch (e) {
+                output.textContent = 'Error: ' + e.message;
+            }
+        }
+
+        function copyToClipboard() {
+            navigator.clipboard.writeText(output.textContent).then(() => {
+                alert('Copied to clipboard!');
+            });
+        }
+
+        function exportAsFile() {
+            const blob = new Blob([output.textContent], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `beautified.${language.value}`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function loadExample() {
+            const lang = language.value;
+            let example = '';
+            switch(lang) {
+                case 'javascript':
+                    example = `function greet(name){console.log("Hello, "+name+"!");}greet("World");`;
+                    break;
+                case 'html':
+                    example = `<html><head><title>Test</title></head><body><h1>Hello</h1><p>World</p></body></html>`;
+                    break;
+                case 'css':
+                    example = `body{font-family:Arial,sans-serif;margin:0;padding:20px;background:#fff;}h1{color:#333;text-align:center;}`;
+                    break;
+                case 'json':
+                    example = `{"name":"John","age":30,"city":"New York"}`;
+                    break;
+            }
+            input.value = example;
+        }
+
+        document.getElementById('beautify').addEventListener('click', beautify);
+        document.getElementById('minify').addEventListener('click', minify);
+        document.getElementById('copy').addEventListener('click', copyToClipboard);
+        document.getElementById('export').addEventListener('click', exportAsFile);
+        document.getElementById('example').addEventListener('click', loadExample);
+    </script>
+</body>
+</html>

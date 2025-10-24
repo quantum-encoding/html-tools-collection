@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Builder</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea, select {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .section {
+            margin-bottom: 30px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        .preview {
+            margin-top: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .preview-content {
+            background: white;
+            color: black;
+            padding: 20px;
+            border-radius: 5px;
+            font-family: Arial, sans-serif;
+        }
+        .classic-template .name {
+            font-size: 24px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .classic-template .contact {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .classic-template .section-title {
+            font-weight: bold;
+            border-bottom: 1px solid black;
+            margin-bottom: 10px;
+        }
+        .modern-template {
+            background: linear-gradient(135deg, #f0f0f0 0%, #e0e0e0 100%);
+        }
+        .modern-template .name {
+            font-size: 28px;
+            color: #333;
+            text-align: left;
+            margin-bottom: 10px;
+        }
+        .modern-template .contact {
+            margin-bottom: 20px;
+            color: #666;
+        }
+        .modern-template .section-title {
+            color: #00d9ff;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .minimal-template {
+            font-family: 'Helvetica', sans-serif;
+        }
+        .minimal-template .name {
+            font-size: 26px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .minimal-template .contact {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #555;
+        }
+        .minimal-template .section-title {
+            text-transform: uppercase;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .preset-buttons button {
+            flex: 1;
+        }
+        .add-button {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+        }
+        .remove-button {
+            background: linear-gradient(45deg, #ff9f43, #ee5a24);
+        }
+        @media (max-width: 768px) {
+            .input-row {
+                flex-direction: column;
+            }
+            .action-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Resume Builder</h1>
+        <div class="preset-buttons">
+            <button onclick="loadPreset('john')">Load Preset: John Doe</button>
+            <button onclick="loadPreset('jane')">Load Preset: Jane Smith</button>
+        </div>
+        <div class="form-group">
+            <label for="template">Choose Template:</label>
+            <select id="template">
+                <option value="classic">Classic</option>
+                <option value="modern">Modern</option>
+                <option value="minimal">Minimal</option>
+            </select>
+        </div>
+        <div class="section">
+            <h2>Personal Information</h2>
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="name">Full Name:</label>
+                    <input type="text" id="name" placeholder="John Doe">
+                </div>
+                <div class="form-group">
+                    <label for="email">Email:</label>
+                    <input type="email" id="email" placeholder="john@example.com">
+                </div>
+            </div>
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="phone">Phone:</label>
+                    <input type="tel" id="phone" placeholder="(123) 456-7890">
+                </div>
+                <div class="form-group">
+                    <label for="address">Address:</label>
+                    <input type="text" id="address" placeholder="123 Main St, City, State">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="summary">Professional Summary:</label>
+                <textarea id="summary" rows="4" placeholder="Brief summary of your professional background..."></textarea>
+            </div>
+        </div>
+        <div class="section">
+            <h2>Experience</h2>
+            <div id="experience-list">
+                <div class="experience-item">
+                    <div class="input-row">
+                        <div class="form-group">
+                            <label>Job Title:</label>
+                            <input type="text" class="job-title" placeholder="Software Engineer">
+                        </div>
+                        <div class="form-group">
+                            <label>Company:</label>
+                            <input type="text" class="company" placeholder="Tech Corp">
+                        </div>
+                    </div>
+                    <div class="input-row">
+                        <div class="form-group">
+                            <label>Start Date:</label>
+                            <input type="text" class="start-date" placeholder="Jan 2020">
+                        </div>
+                        <div class="form-group">
+                            <label>End Date:</label>
+                            <input type="text" class="end-date" placeholder="Present">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Description:</label>
+                        <textarea class="description" rows="3" placeholder="Describe your responsibilities and achievements..."></textarea>
+                    </div>
+                    <button class="remove-button" onclick="removeItem(this)">Remove</button>
+                </div>
+            </div>
+            <button class="add-button" onclick="addExperience()">Add Experience</button>
+        </div>
+        <div class="section">
+            <h2>Education</h2>
+            <div id="education-list">
+                <div class="education-item">
+                    <div class="input-row">
+                        <div class="form-group">
+                            <label>Degree:</label>
+                            <input type="text" class="degree" placeholder="Bachelor of Science">
+                        </div>
+                        <div class="form-group">
+                            <label>Field of Study:</label>
+                            <input type="text" class="field" placeholder="Computer Science">
+                        </div>
+                    </div>
+                    <div class="input-row">
+                        <div class="form-group">
+                            <label>School:</label>
+                            <input type="text" class="school" placeholder="University Name">
+                        </div>
+                        <div class="form-group">
+                            <label>Graduation Year:</label>
+                            <input type="text" class="year" placeholder="2020">
+                        </div>
+                    </div>
+                    <button class="remove-button" onclick="removeItem(this)">Remove</button>
+                </div>
+            </div>
+            <button class="add-button" onclick="addEducation()">Add Education</button>
+        </div>
+        <div class="section">
+            <h2>Skills</h2>
+            <div class="form-group">
+                <label for="skills">Skills (comma-separated):</label>
+                <textarea id="skills" rows="3" placeholder="JavaScript, Python, React, etc."></textarea>
+            </div>
+        </div>
+        <div class="preview">
+            <h2>Preview</h2>
+            <div id="preview-content" class="preview-content"></div>
+        </div>
+        <div class="action-buttons">
+            <button onclick="updatePreview()">Update Preview</button>
+            <button onclick="saveResume()">Save Resume</button>
+            <button onclick="loadResume()">Load Resume</button>
+            <button onclick="exportPDF()">Export to PDF</button>
+        </div>
+    </div>
+    <script>
+        const { jsPDF } = window.jspdf;
+
+        function updatePreview() {
+            const template = document.getElementById('template').value;
+            const data = collectData();
+            const html = generateResumeHTML(template, data);
+            document.getElementById('preview-content').innerHTML = html;
+        }
+
+        function collectData() {
+            return {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                address: document.getElementById('address').value,
+                summary: document.getElementById('summary').value,
+                experience: Array.from(document.querySelectorAll('.experience-item')).map(item => ({
+                    title: item.querySelector('.job-title').value,
+                    company: item.querySelector('.company').value,
+                    start: item.querySelector('.start-date').value,
+                    end: item.querySelector('.end-date').value,
+                    desc: item.querySelector('.description').value
+                })),
+                education: Array.from(document.querySelectorAll('.education-item')).map(item => ({
+                    degree: item.querySelector('.degree').value,
+                    field: item.querySelector('.field').value,
+                    school: item.querySelector('.school').value,
+                    year: item.querySelector('.year').value
+                })),
+                skills: document.getElementById('skills').value.split(',').map(s => s.trim())
+            };
+        }
+
+        function generateResumeHTML(template, data) {
+            let html = `<div class="${template}-template">`;
+            html += `<div class="name">${data.name || 'Your Name'}</div>`;
+            html += `<div class="contact">${data.email || 'email@example.com'} | ${data.phone || 'Phone'} | ${data.address || 'Address'}</div>`;
+            if (data.summary) {
+                html += `<div class="section-title">Professional Summary</div><p>${data.summary}</p>`;
+            }
+            if (data.experience.length > 0) {
+                html += `<div class="section-title">Experience</div>`;
+                data.experience.forEach(exp => {
+                    html += `<div><strong>${exp.title}</strong> at ${exp.company} (${exp.start} - ${exp.end})<br>${exp.desc}</div><br>`;
+                });
+            }
+            if (data.education.length > 0) {
+                html += `<div class="section-title">Education</div>`;
+                data.education.forEach(edu => {
+                    html += `<div><strong>${edu.degree}</strong> in ${edu.field}<br>${edu.school}, ${edu.year}</div><br>`;
+                });
+            }
+            if (data.skills.length > 0) {
+                html += `<div class="section-title">Skills</div><ul>`;
+                data.skills.forEach(skill => {
+                    html += `<li>${skill}</li>`;
+                });
+                html += `</ul>`;
+            }
+            html += `</div>`;
+            return html;
+        }
+
+        function addExperience() {
+            const list = document.getElementById('experience-list');
+            const item = list.querySelector('.experience-item').cloneNode(true);
+            item.querySelectorAll('input, textarea').forEach(el => el.value = '');
+            list.appendChild(item);
+        }
+
+        function addEducation() {
+            const list = document.getElementById('education-list');
+            const item = list.querySelector('.education-item').cloneNode(true);
+            item.querySelectorAll('input').forEach(el => el.value = '');
+            list.appendChild(item);
+        }
+
+        function removeItem(button) {
+            const item = button.parentElement;
+            if (document.querySelectorAll(`#${item.parentElement.id} .${item.classList[0]}`).length > 1) {
+                item.remove();
+            }
+        }
+
+        function saveResume() {
+            const data = collectData();
+            localStorage.setItem('resumeData', JSON.stringify(data));
+            alert('Resume saved!');
+        }
+
+        function loadResume() {
+            const saved = localStorage.getItem('resumeData');
+            if (saved) {
+                const data = JSON.parse(saved);
+                populateForm(data);
+                updatePreview();
+                alert('Resume loaded!');
+            } else {
+                alert('No saved resume found.');
+            }
+        }
+
+        function populateForm(data) {
+            document.getElementById('name').value = data.name || '';
+            document.getElementById('email').value = data.email || '';
+            document.getElementById('phone').value = data.phone || '';
+            document.getElementById('address').value = data.address || '';
+            document.getElementById('summary').value = data.summary || '';
+            document.getElementById('skills').value = data.skills.join(', ') || '';
+
+            const expList = document.getElementById('experience-list');
+            expList.innerHTML = '';
+            data.experience.forEach(exp => {
+                addExperience();
+                const items = expList.querySelectorAll('.experience-item');
+                const last = items[items.length - 1];
+                last.querySelector('.job-title').value = exp.title;
+                last.querySelector('.company').value = exp.company;
+                last.querySelector('.start-date').value = exp.start;
+                last.querySelector('.end-date').value = exp.end;
+                last.querySelector('.description').value = exp.desc;
+            });
+
+            const eduList = document.getElementById('education-list');
+            eduList.innerHTML = '';
+            data.education.forEach(edu => {
+                addEducation();
+                const items = eduList.querySelectorAll('.education-item');
+                const last = items[items.length - 1];
+                last.querySelector('.degree').value = edu.degree;
+                last.querySelector('.field').value = edu.field;
+                last.querySelector('.school').value = edu.school;
+                last.querySelector('.year').value = edu.year;
+            });
+        }
+
+        function exportPDF() {
+            const template = document.getElementById('template').value;
+            const data = collectData();
+            const html = generateResumeHTML(template, data);
+            const doc = new jsPDF();
+            doc.html(html, {
+                callback: function (doc) {
+                    doc.save('resume.pdf');
+                },
+                x: 10,
+                y: 10,
+                width: 180,
+                windowWidth: 800
+            });
+        }
+
+        function loadPreset(preset) {
+            const presets = {
+                john: {
+                    name: 'John Doe',
+                    email: 'john.doe@example.com',
+                    phone: '(123) 456-7890',
+                    address: '123 Main St, Anytown, USA',
+                    summary: 'Experienced software engineer with a passion for creating efficient and scalable solutions.',
+                    experience: [
+                        { title: 'Software Engineer', company: 'Tech Corp', start: 'Jan 2020', end: 'Present', desc: 'Developed web applications using JavaScript and Python.' },
+                        { title: 'Junior Developer', company: 'Startup Inc', start: 'Jun 2018', end: 'Dec 2019', desc: 'Assisted in building mobile apps and APIs.' }
+                    ],
+                    education: [
+                        { degree: 'Bachelor of Science', field: 'Computer Science', school: 'University of Tech', year: '2018' }
+                    ],
+                    skills: ['JavaScript', 'Python', 'React', 'Node.js']
+                },
+                jane: {
+                    name: 'Jane Smith',
+                    email: 'jane.smith@example.com',
+                    phone: '(987) 654-3210',
+                    address: '456 Elm St, Somewhere, USA',
+                    summary: 'Creative designer with expertise in UI/UX and graphic design.',
+                    experience: [
+                        { title: 'UI/UX Designer', company: 'Design Agency', start: 'Mar 2019', end: 'Present', desc: 'Designed user interfaces for web and mobile applications.' },
+                        { title: 'Graphic Designer', company: 'Creative Studio', start: 'Jan 2017', end: 'Feb 2019', desc: 'Created branding materials and marketing graphics.' }
+                    ],
+                    education: [
+                        { degree: 'Bachelor of Fine Arts', field: 'Graphic Design', school: 'Art University', year: '2017' }
+                    ],
+                    skills: ['Adobe Creative Suite', 'Sketch', 'Figma', 'HTML/CSS']
+                }
+            };
+            populateForm(presets[preset]);
+            updatePreview();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updatePreview();
+            document.getElementById('template').addEventListener('change', updatePreview);
+            document.querySelectorAll('input, textarea, select').forEach(el => {
+                el.addEventListener('input', updatePreview);
+            });
+        });
+    </script>
+</body>
+</html>

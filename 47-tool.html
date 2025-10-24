@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>World Clock</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment-timezone/0.5.34/moment-timezone-with-data.min.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1, h2 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        section {
+            margin-bottom: 40px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, textarea {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .city-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            margin: 10px 0;
+            background: rgba(0, 217, 255, 0.1);
+            border-radius: 5px;
+        }
+        .city-time {
+            font-size: 1.2em;
+        }
+        .dst-indicator {
+            color: #ff6b6b;
+        }
+        .search-results {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        .search-result {
+            padding: 5px;
+            cursor: pointer;
+            background: rgba(0, 217, 255, 0.1);
+            margin: 2px 0;
+            border-radius: 3px;
+        }
+        .search-result:hover {
+            background: rgba(0, 217, 255, 0.3);
+        }
+        .meeting-times {
+            margin-top: 20px;
+        }
+        .meeting-time {
+            padding: 10px;
+            margin: 5px 0;
+            background: rgba(0, 217, 255, 0.1);
+            border-radius: 5px;
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        @media (max-width: 768px) {
+            .input-row {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>World Clock</h1>
+
+        <section id="city-clocks">
+            <h2>City Clocks</h2>
+            <div class="form-group">
+                <input type="text" id="search-city" placeholder="Search for a city to add...">
+                <div id="search-results" class="search-results"></div>
+            </div>
+            <ul id="city-list"></ul>
+            <button id="export-cities">Export Cities</button>
+        </section>
+
+        <section id="time-converter">
+            <h2>Time Converter</h2>
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="from-zone">From Zone:</label>
+                    <select id="from-zone"></select>
+                </div>
+                <div class="form-group">
+                    <label for="convert-time">Time:</label>
+                    <input type="time" id="convert-time">
+                </div>
+                <div class="form-group">
+                    <label for="to-zone">To Zone:</label>
+                    <select id="to-zone"></select>
+                </div>
+            </div>
+            <button id="convert-btn">Convert Time</button>
+            <div id="converted-time"></div>
+        </section>
+
+        <section id="meeting-planner">
+            <h2>Meeting Planner</h2>
+            <p>Enter meeting time in your time zone and see it in other selected cities.</p>
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="my-zone">Your Zone:</label>
+                    <select id="my-zone"></select>
+                </div>
+                <div class="form-group">
+                    <label for="meeting-time">Meeting Time:</label>
+                    <input type="datetime-local" id="meeting-time">
+                </div>
+            </div>
+            <button id="plan-btn">Plan Meeting</button>
+            <div id="meeting-times" class="meeting-times"></div>
+        </section>
+    </div>
+
+    <script>
+        const cityList = document.getElementById('city-list');
+        const searchCity = document.getElementById('search-city');
+        const searchResults = document.getElementById('search-results');
+        const fromZone = document.getElementById('from-zone');
+        const toZone = document.getElementById('to-zone');
+        const myZone = document.getElementById('my-zone');
+        const convertBtn = document.getElementById('convert-btn');
+        const convertedTime = document.getElementById('converted-time');
+        const planBtn = document.getElementById('plan-btn');
+        const meetingTimes = document.getElementById('meeting-times');
+        const exportBtn = document.getElementById('export-cities');
+
+        let cities = JSON.parse(localStorage.getItem('worldClockCities')) || ['America/New_York', 'Europe/London', 'Asia/Tokyo'];
+
+        const allZones = moment.tz.names();
+
+        function populateZones(select) {
+            select.innerHTML = '';
+            allZones.forEach(zone => {
+                const option = document.createElement('option');
+                option.value = zone;
+                option.textContent = zone.replace(/_/g, ' ');
+                select.appendChild(option);
+            });
+        }
+
+        populateZones(fromZone);
+        populateZones(toZone);
+        populateZones(myZone);
+
+        function updateClocks() {
+            cityList.innerHTML = '';
+            cities.forEach(city => {
+                const now = moment().tz(city);
+                const li = document.createElement('li');
+                li.className = 'city-item';
+                const dst = now.isDST() ? ' (DST)' : '';
+                li.innerHTML = `
+                    <span>${city.replace(/_/g, ' ')}</span>
+                    <span class="city-time">${now.format('HH:mm:ss')}</span>
+                    <span class="dst-indicator">${dst}</span>
+                    <button onclick="removeCity('${city}')">Remove</button>
+                `;
+                cityList.appendChild(li);
+            });
+        }
+
+        function removeCity(city) {
+            cities = cities.filter(c => c !== city);
+            saveCities();
+            updateClocks();
+        }
+
+        function saveCities() {
+            localStorage.setItem('worldClockCities', JSON.stringify(cities));
+        }
+
+        searchCity.addEventListener('input', () => {
+            const query = searchCity.value.toLowerCase();
+            const filtered = allZones.filter(zone => zone.toLowerCase().includes(query));
+            searchResults.innerHTML = '';
+            filtered.slice(0, 10).forEach(zone => {
+                const div = document.createElement('div');
+                div.className = 'search-result';
+                div.textContent = zone.replace(/_/g, ' ');
+                div.onclick = () => {
+                    if (!cities.includes(zone)) {
+                        cities.push(zone);
+                        saveCities();
+                        updateClocks();
+                    }
+                    searchCity.value = '';
+                    searchResults.innerHTML = '';
+                };
+                searchResults.appendChild(div);
+            });
+        });
+
+        convertBtn.addEventListener('click', () => {
+            const from = fromZone.value;
+            const time = document.getElementById('convert-time').value;
+            const to = toZone.value;
+            if (time) {
+                const fromTime = moment.tz(`${moment().format('YYYY-MM-DD')} ${time}`, from);
+                const toTime = fromTime.clone().tz(to);
+                convertedTime.innerHTML = `Converted time: ${toTime.format('HH:mm')} in ${to.replace(/_/g, ' ')}`;
+            }
+        });
+
+        planBtn.addEventListener('click', () => {
+            const my = myZone.value;
+            const timeStr = document.getElementById('meeting-time').value;
+            if (timeStr) {
+                const meetingTime = moment.tz(timeStr, my);
+                meetingTimes.innerHTML = '';
+                cities.forEach(city => {
+                    const localTime = meetingTime.clone().tz(city);
+                    const div = document.createElement('div');
+                    div.className = 'meeting-time';
+                    div.innerHTML = `${city.replace(/_/g, ' ')}: ${localTime.format('YYYY-MM-DD HH:mm')} ${localTime.isDST() ? '(DST)' : ''}`;
+                    meetingTimes.appendChild(div);
+                });
+            }
+        });
+
+        exportBtn.addEventListener('click', () => {
+            const data = JSON.stringify(cities, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'world-clock-cities.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        setInterval(updateClocks, 1000);
+        updateClocks();
+    </script>
+</body>
+</html>

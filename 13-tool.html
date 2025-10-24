@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lorem Ipsum Generator</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea, select {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .checkbox-group input {
+            margin-right: 10px;
+        }
+        #output {
+            margin-top: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .button-group {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Lorem Ipsum Generator</h1>
+        <form id="generator-form">
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="type">Type:</label>
+                    <select id="type">
+                        <option value="paragraphs">Paragraphs</option>
+                        <option value="words">Words</option>
+                        <option value="sentences">Sentences</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="count">Count:</label>
+                    <input type="number" id="count" min="1" max="100" value="1">
+                </div>
+                <div class="form-group">
+                    <label for="language">Language:</label>
+                    <select id="language">
+                        <option value="latin">Latin</option>
+                        <option value="english">English</option>
+                        <option value="spanish">Spanish</option>
+                        <option value="french">French</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="custom-text">Custom Text (optional):</label>
+                <textarea id="custom-text" placeholder="Enter custom text to use as base for generation..."></textarea>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="html-format">
+                <label for="html-format">HTML Formatting (wrap paragraphs in &lt;p&gt; tags)</label>
+            </div>
+            <div class="button-group">
+                <button type="button" id="generate-btn">Generate</button>
+                <button type="button" id="copy-btn">Copy to Clipboard</button>
+            </div>
+        </form>
+        <div id="output"></div>
+    </div>
+    <script>
+        const loremIpsum = {
+            latin: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+            english: "This is a sample text used as placeholder. It helps designers and developers visualize content. The quick brown fox jumps over the lazy dog. In publishing and graphic design, Lorem Ipsum is a placeholder text commonly used to demonstrate the visual form of a document or a typeface without relying on meaningful content.",
+            spanish: "Este es un texto de ejemplo utilizado como marcador de posición. Ayuda a diseñadores y desarrolladores a visualizar el contenido. El zorro marrón rápido salta sobre el perro perezoso. En la publicación y el diseño gráfico, Lorem Ipsum es un texto de marcador de posición comúnmente utilizado para demostrar la forma visual de un documento o un tipo de letra sin depender de contenido significativo.",
+            french: "Ceci est un texte d'exemple utilisé comme espace réservé. Il aide les concepteurs et les développeurs à visualiser le contenu. Le renard brun rapide saute par-dessus le chien paresseux. Dans l'édition et la conception graphique, Lorem Ipsum est un texte d'espace réservé couramment utilisé pour démontrer la forme visuelle d'un document ou d'une police sans s'appuyer sur un contenu significatif."
+        };
+
+        function generateLorem(type, count, language, customText, htmlFormat) {
+            let baseText = customText.trim() ? customText : loremIpsum[language];
+            let words = baseText.split(/\s+/);
+            let sentences = baseText.split(/[.!?]+/).filter(s => s.trim());
+
+            if (type === 'words') {
+                let result = [];
+                for (let i = 0; i < count; i++) {
+                    result.push(words[i % words.length]);
+                }
+                return result.join(' ');
+            } else if (type === 'sentences') {
+                let result = [];
+                for (let i = 0; i < count; i++) {
+                    result.push(sentences[i % sentences.length].trim());
+                }
+                return result.join('. ') + '.';
+            } else { // paragraphs
+                let result = [];
+                for (let i = 0; i < count; i++) {
+                    let para = baseText;
+                    if (htmlFormat) {
+                        para = `<p>${para}</p>`;
+                    }
+                    result.push(para);
+                }
+                return result.join('\n\n');
+            }
+        }
+
+        document.getElementById('generate-btn').addEventListener('click', function() {
+            const type = document.getElementById('type').value;
+            const count = parseInt(document.getElementById('count').value);
+            const language = document.getElementById('language').value;
+            const customText = document.getElementById('custom-text').value;
+            const htmlFormat = document.getElementById('html-format').checked;
+            const output = generateLorem(type, count, language, customText, htmlFormat);
+            document.getElementById('output').textContent = output;
+        });
+
+        document.getElementById('copy-btn').addEventListener('click', function() {
+            const output = document.getElementById('output').textContent;
+            if (navigator.clipboard && output) {
+                navigator.clipboard.writeText(output).then(function() {
+                    alert('Copied to clipboard!');
+                }).catch(function(err) {
+                    console.error('Failed to copy: ', err);
+                    alert('Failed to copy to clipboard.');
+                });
+            } else if (output) {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = output;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                alert('Copied to clipboard!');
+            } else {
+                alert('Nothing to copy. Generate some text first.');
+            }
+        });
+    </script>
+</body>
+</html>

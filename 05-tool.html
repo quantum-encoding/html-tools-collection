@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Heatmap Generator</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea, select {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        #heatmap {
+            margin-top: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .preset-buttons button {
+            flex: 1;
+        }
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.9);
+            color: #00d9ff;
+            padding: 5px 10px;
+            border-radius: 5px;
+            border: 1px solid #00d9ff;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Heatmap Generator</h1>
+        <div class="preset-buttons">
+            <button id="load-sample">Load Sample Data</button>
+        </div>
+        <div class="input-row">
+            <div class="form-group">
+                <label for="csv-data">Grid Data (CSV format, rows separated by newlines):</label>
+                <textarea id="csv-data" rows="10" placeholder="1,2,3&#10;4,5,6&#10;7,8,9"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="csv-file">Import CSV File:</label>
+                <input type="file" id="csv-file" accept=".csv">
+            </div>
+        </div>
+        <div class="input-row">
+            <div class="form-group">
+                <label for="min-color">Min Color (hex):</label>
+                <input type="color" id="min-color" value="#0000ff">
+            </div>
+            <div class="form-group">
+                <label for="max-color">Max Color (hex):</label>
+                <input type="color" id="max-color" value="#ff0000">
+            </div>
+        </div>
+        <button id="generate">Generate Heatmap</button>
+        <div id="heatmap"></div>
+        <div class="export-buttons">
+            <button id="export-csv">Export Data as CSV</button>
+            <button id="export-svg">Export Heatmap as SVG</button>
+        </div>
+        <div class="tooltip" id="tooltip"></div>
+    </div>
+    <script>
+        document.getElementById('load-sample').addEventListener('click', function() {
+            const sampleData = `0.1,0.2,0.3,0.4,0.5
+0.6,0.7,0.8,0.9,1.0
+0.2,0.4,0.6,0.8,1.0
+0.5,0.3,0.7,0.9,0.1
+1.0,0.9,0.8,0.7,0.6`;
+            document.getElementById('csv-data').value = sampleData;
+        });
+
+        document.getElementById('csv-file').addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('csv-data').value = e.target.result;
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        document.getElementById('generate').addEventListener('click', generateHeatmap);
+
+        document.getElementById('export-csv').addEventListener('click', function() {
+            const data = document.getElementById('csv-data').value;
+            const blob = new Blob([data], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'heatmap_data.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        document.getElementById('export-svg').addEventListener('click', function() {
+            const svg = document.querySelector('#heatmap svg');
+            if (svg) {
+                const serializer = new XMLSerializer();
+                const svgStr = serializer.serializeToString(svg);
+                const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'heatmap.svg';
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+        });
+
+        function generateHeatmap() {
+            const csvData = document.getElementById('csv-data').value.trim();
+            if (!csvData) {
+                alert('Please provide grid data.');
+                return;
+            }
+            const rows = csvData.split('\n').map(row => row.split(',').map(cell => parseFloat(cell.trim())));
+            const minColor = document.getElementById('min-color').value;
+            const maxColor = document.getElementById('max-color').value;
+
+            const container = d3.select('#heatmap');
+            container.selectAll('*').remove(); // Clear previous
+
+            const margin = { top: 20, right: 20, bottom: 20, left: 20 };
+            const width = 800 - margin.left - margin.right;
+            const height = 600 - margin.top - margin.bottom;
+
+            const svg = container.append('svg')
+                .attr('width', width + margin.left + margin.right)
+                .attr('height', height + margin.top + margin.bottom)
+                .append('g')
+                .attr('transform', `translate(${margin.left},${margin.top})`);
+
+            const numRows = rows.length;
+            const numCols = rows[0].length;
+            const cellWidth = width / numCols;
+            const cellHeight = height / numRows;
+
+            const values = rows.flat();
+            const minVal = d3.min(values);
+            const maxVal = d3.max(values);
+            const colorScale = d3.scaleLinear()
+                .domain([minVal, maxVal])
+                .range([minColor, maxColor]);
+
+            const tooltip = d3.select('#tooltip');
+
+            svg.selectAll('rect')
+                .data(values)
+                .enter()
+                .append('rect')
+                .attr('x', (d, i) => (i % numCols) * cellWidth)
+                .attr('y', (d, i) => Math.floor(i / numCols) * cellHeight)
+                .attr('width', cellWidth)
+                .attr('height', cellHeight)
+                .attr('fill', d => colorScale(d))
+                .on('mouseover', function(event, d) {
+                    tooltip.style('opacity', 1)
+                        .html(`Value: ${d}`)
+                        .style('left', (event.pageX + 10) + 'px')
+                        .style('top', (event.pageY - 10) + 'px');
+                })
+                .on('mousemove', function(event) {
+                    tooltip.style('left', (event.pageX + 10) + 'px')
+                        .style('top', (event.pageY - 10) + 'px');
+                })
+                .on('mouseout', function() {
+                    tooltip.style('opacity', 0);
+                });
+        }
+
+        // Load sample on page load for demo
+        document.getElementById('load-sample').click();
+        generateHeatmap();
+    </script>
+</body>
+</html>

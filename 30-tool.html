@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Card Game</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            min-width: 200px;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        select, button {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        button {
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .game {
+            display: none;
+            text-align: center;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+        }
+        .board {
+            display: grid;
+            gap: 10px;
+            max-width: 600px;
+            margin: 0 auto;
+            justify-content: center;
+        }
+        .card {
+            aspect-ratio: 1;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            transition: transform 0.6s, box-shadow 0.3s;
+            transform-style: preserve-3d;
+            position: relative;
+        }
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+        }
+        .card-back {
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+        }
+        .card-front {
+            background: rgba(0, 0, 0, 0.9);
+            color: #00d9ff;
+            border: 1px solid #00d9ff;
+            transform: rotateY(180deg);
+        }
+        .card:hover {
+            box-shadow: 0 0 15px rgba(0, 217, 255, 0.8);
+        }
+        .scores {
+            margin-top: 30px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        .scores h2 {
+            margin-top: 0;
+        }
+        .score-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .score-item {
+            display: flex;
+            justify-content: space-between;
+        }
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            .stats {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .board {
+                grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+            }
+            .card {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Memory Card Game</h1>
+        <div class="controls">
+            <div class="form-group">
+                <label for="theme">Theme:</label>
+                <select id="theme">
+                    <option value="animals">Animals</option>
+                    <option value="colors">Colors</option>
+                    <option value="symbols">Symbols</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="difficulty">Difficulty:</label>
+                <select id="difficulty">
+                    <option value="easy">Easy (4x4)</option>
+                    <option value="medium">Medium (6x6)</option>
+                    <option value="hard">Hard (8x8)</option>
+                </select>
+            </div>
+            <button id="start">Start Game</button>
+        </div>
+        <div class="game" id="game">
+            <div class="stats">
+                <div>Time: <span id="timer">0:00</span></div>
+                <div>Moves: <span id="moves">0</span></div>
+            </div>
+            <div class="board" id="board"></div>
+            <button id="reset">Reset Game</button>
+        </div>
+        <div class="scores">
+            <h2>High Scores</h2>
+            <div class="score-list" id="score-list"></div>
+            <button id="export-scores">Export Scores</button>
+        </div>
+    </div>
+    <script>
+        const themes = {
+            animals: ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐸', '🐵', '🐔', '🐧', '🐦', '🐤', '🐣', '🐥', '🦆', '🦅', '🦉', '🦇', '🐺', '🐗', '🐴', '🦄', '🐝', '🐛', '🦋', '🐌', '🐞'],
+            colors: ['🔴', '🟠', '🟡', '🟢', '🔵', '🟣', '🟤', '⚫', '⚪', '🟥', '🟧', '🟨', '🟩', '🟦', '🟪', '🟫'],
+            symbols: ['⭐', '🌟', '✨', '💫', '🔥', '💥', '⚡', '🌈', '🎉', '🎊', '🎈', '🎁', '🎂', '🍰', '🎶', '🎵', '🎤', '🎧', '📱', '💻', '⌚', '📷', '🔍', '🔓', '🔒', '🔑', '🗝️', '📚', '📖', '✏️', '📝', '🎨']
+        };
+        const difficulties = {
+            easy: { size: 4, pairs: 8 },
+            medium: { size: 6, pairs: 18 },
+            hard: { size: 8, pairs: 32 }
+        };
+        let currentTheme, currentDifficulty, cards, flippedCards = [], moves = 0, time = 0, timerInterval, matchedPairs = 0;
+        const board = document.getElementById('board');
+        const startBtn = document.getElementById('start');
+        const resetBtn = document.getElementById('reset');
+        const timerEl = document.getElementById('timer');
+        const movesEl = document.getElementById('moves');
+        const scoreList = document.getElementById('score-list');
+        const exportBtn = document.getElementById('export-scores');
+
+        startBtn.addEventListener('click', startGame);
+        resetBtn.addEventListener('click', resetGame);
+        exportBtn.addEventListener('click', exportScores);
+
+        function startGame() {
+            currentTheme = document.getElementById('theme').value;
+            currentDifficulty = document.getElementById('difficulty').value;
+            const { size, pairs } = difficulties[currentDifficulty];
+            cards = generateCards(themes[currentTheme], pairs);
+            board.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+            renderBoard();
+            document.getElementById('game').style.display = 'block';
+            moves = 0;
+            time = 0;
+            matchedPairs = 0;
+            flippedCards = [];
+            updateStats();
+            clearInterval(timerInterval);
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function resetGame() {
+            clearInterval(timerInterval);
+            document.getElementById('game').style.display = 'none';
+        }
+
+        function generateCards(theme, pairs) {
+            const selected = theme.slice(0, pairs);
+            const deck = [...selected, ...selected];
+            return shuffle(deck);
+        }
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function renderBoard() {
+            board.innerHTML = '';
+            cards.forEach((card, index) => {
+                const cardEl = document.createElement('div');
+                cardEl.className = 'card';
+                cardEl.innerHTML = `
+                    <div class="card-back"></div>
+                    <div class="card-front">${card}</div>
+                `;
+                cardEl.addEventListener('click', () => flipCard(cardEl, index));
+                board.appendChild(cardEl);
+            });
+        }
+
+        function flipCard(cardEl, index) {
+            if (cardEl.classList.contains('flipped') || flippedCards.length === 2) return;
+            cardEl.classList.add('flipped');
+            flippedCards.push({ el: cardEl, value: cards[index], index });
+            if (flippedCards.length === 2) {
+                moves++;
+                updateStats();
+                setTimeout(checkMatch, 1000);
+            } else if (flippedCards.length === 1) {
+                // Start timer on first flip
+                if (moves === 0) {
+                    timerInterval = setInterval(updateTimer, 1000);
+                }
+            }
+        }
+
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+            if (card1.value === card2.value) {
+                matchedPairs++;
+                if (matchedPairs === difficulties[currentDifficulty].pairs) {
+                    clearInterval(timerInterval);
+                    checkHighScore();
+                }
+            } else {
+                card1.el.classList.remove('flipped');
+                card2.el.classList.remove('flipped');
+            }
+            flippedCards = [];
+        }
+
+        function updateStats() {
+            movesEl.textContent = moves;
+        }
+
+        function updateTimer() {
+            time++;
+            const minutes = Math.floor(time / 60);
+            const seconds = time % 60;
+            timerEl.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function checkHighScore() {
+            const key = `${currentDifficulty}-${currentTheme}`;
+            const scores = JSON.parse(localStorage.getItem('memoryScores') || '{}');
+            const currentScore = { time, moves };
+            if (!scores[key] || currentScore.time < scores[key].time || (currentScore.time === scores[key].time && currentScore.moves < scores[key].moves)) {
+                scores[key] = currentScore;
+                localStorage.setItem('memoryScores', JSON.stringify(scores));
+            }
+            displayScores();
+        }
+
+        function displayScores() {
+            const scores = JSON.parse(localStorage.getItem('memoryScores') || '{}');
+            scoreList.innerHTML = '';
+            Object.keys(scores).forEach(key => {
+                const [diff, theme] = key.split('-');
+                const score = scores[key];
+                const item = document.createElement('div');
+                item.className = 'score-item';
+                item.innerHTML = `
+                    <span>${diff.charAt(0).toUpperCase() + diff.slice(1)} - ${theme.charAt(0).toUpperCase() + theme.slice(1)}:</span>
+                    <span>Time: ${Math.floor(score.time / 60)}:${(score.time % 60).toString().padStart(2, '0')}, Moves: ${score.moves}</span>
+                `;
+                scoreList.appendChild(item);
+            });
+        }
+
+        function exportScores() {
+            const scores = localStorage.getItem('memoryScores') || '{}';
+            const blob = new Blob([scores], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'memory-scores.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        displayScores();
+    </script>
+</body>
+</html>

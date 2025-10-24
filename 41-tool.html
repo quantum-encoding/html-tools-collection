@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kanban Board</title>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .board {
+            display: flex;
+            gap: 20px;
+            overflow-x: auto;
+            padding-bottom: 20px;
+        }
+        .column {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00d9ff;
+            border-radius: 10px;
+            padding: 10px;
+            min-width: 250px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .column h2 {
+            margin-top: 0;
+            color: #00d9ff;
+            text-shadow: 0 0 10px #00d9ff;
+            text-align: center;
+        }
+        .cards {
+            flex: 1;
+            min-height: 100px;
+        }
+        .card {
+            background: rgba(0, 217, 255, 0.1);
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 10px;
+            cursor: move;
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.5);
+        }
+        .card h3 {
+            margin: 0 0 5px 0;
+            font-size: 16px;
+        }
+        .card p {
+            margin: 0;
+            font-size: 14px;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .add-column-btn {
+            margin-bottom: 20px;
+        }
+        .column .add-card-btn {
+            width: 100%;
+            margin-top: 10px;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Kanban Board</h1>
+        <div class="controls">
+            <button id="save-btn">Save</button>
+            <button id="export-btn">Export</button>
+            <button id="load-preset-btn">Load Preset</button>
+            <button id="add-column-btn" class="add-column-btn">Add Column</button>
+        </div>
+        <div class="board" id="board">
+            <!-- columns will be added here -->
+        </div>
+    </div>
+    <script>
+        let boardData = [];
+
+        function loadFromStorage() {
+            const data = localStorage.getItem('kanban-board');
+            if (data) {
+                boardData = JSON.parse(data);
+            } else {
+                loadPreset();
+            }
+            renderBoard();
+        }
+
+        function loadPreset() {
+            boardData = [
+                {
+                    name: 'To Do',
+                    cards: [
+                        { title: 'Task 1', desc: 'Description for task 1' },
+                        { title: 'Task 2', desc: 'Description for task 2' }
+                    ]
+                },
+                {
+                    name: 'In Progress',
+                    cards: [
+                        { title: 'Task 3', desc: 'Description for task 3' }
+                    ]
+                },
+                {
+                    name: 'Done',
+                    cards: []
+                }
+            ];
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('kanban-board', JSON.stringify(boardData));
+        }
+
+        function renderBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+            boardData.forEach((column, colIndex) => {
+                const columnDiv = document.createElement('div');
+                columnDiv.className = 'column';
+                columnDiv.innerHTML = `
+                    <h2>${column.name}</h2>
+                    <div class="cards" data-col="${colIndex}"></div>
+                    <button class="add-card-btn">Add Card</button>
+                `;
+                const cardsDiv = columnDiv.querySelector('.cards');
+                column.cards.forEach((card, cardIndex) => {
+                    const cardDiv = document.createElement('div');
+                    cardDiv.className = 'card';
+                    cardDiv.innerHTML = `<h3>${card.title}</h3><p>${card.desc}</p>`;
+                    cardDiv.addEventListener('click', () => editCard(colIndex, cardIndex));
+                    cardsDiv.appendChild(cardDiv);
+                });
+                const addBtn = columnDiv.querySelector('.add-card-btn');
+                addBtn.addEventListener('click', () => addCard(colIndex));
+                board.appendChild(columnDiv);
+            });
+            // Initialize sortable
+            document.querySelectorAll('.cards').forEach(cardsDiv => {
+                Sortable.create(cardsDiv, {
+                    group: 'cards',
+                    animation: 150,
+                    onEnd: updateData
+                });
+            });
+        }
+
+        function updateData() {
+            const columns = document.querySelectorAll('.column');
+            boardData = Array.from(columns).map(column => {
+                const name = column.querySelector('h2').textContent;
+                const cards = Array.from(column.querySelectorAll('.card')).map(card => ({
+                    title: card.querySelector('h3').textContent,
+                    desc: card.querySelector('p').textContent
+                }));
+                return { name, cards };
+            });
+            saveToStorage();
+        }
+
+        function addColumn() {
+            const name = prompt('Enter column name:');
+            if (name) {
+                boardData.push({ name, cards: [] });
+                renderBoard();
+                saveToStorage();
+            }
+        }
+
+        function addCard(colIndex) {
+            const title = prompt('Enter card title:');
+            const desc = prompt('Enter card description:');
+            if (title && desc) {
+                boardData[colIndex].cards.push({ title, desc });
+                renderBoard();
+                saveToStorage();
+            }
+        }
+
+        function editCard(colIndex, cardIndex) {
+            const card = boardData[colIndex].cards[cardIndex];
+            const newTitle = prompt('Edit title:', card.title);
+            const newDesc = prompt('Edit description:', card.desc);
+            if (newTitle !== null && newDesc !== null) {
+                boardData[colIndex].cards[cardIndex] = { title: newTitle, desc: newDesc };
+                renderBoard();
+                saveToStorage();
+            }
+        }
+
+        function exportBoard() {
+            const data = JSON.stringify(boardData, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'kanban-board.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        document.getElementById('save-btn').addEventListener('click', saveToStorage);
+        document.getElementById('export-btn').addEventListener('click', exportBoard);
+        document.getElementById('load-preset-btn').addEventListener('click', () => { loadPreset(); renderBoard(); saveToStorage(); });
+        document.getElementById('add-column-btn').addEventListener('click', addColumn);
+
+        loadFromStorage();
+    </script>
+</body>
+</html>

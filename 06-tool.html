@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON Formatter & Validator</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00d9ff;
+        }
+        textarea {
+            width: 100%;
+            height: 300px;
+            padding: 15px;
+            border: 1px solid #00d9ff;
+            border-radius: 8px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+        .buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .output {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00d9ff;
+            border-radius: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .output pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .tree {
+            color: #00d9ff;
+        }
+        .tree .key {
+            color: #ff6b6b;
+        }
+        .tree .string {
+            color: #4ecdc4;
+        }
+        .tree .number {
+            color: #ffd93d;
+        }
+        .tree .boolean {
+            color: #a8e6cf;
+        }
+        .tree .null {
+            color: #dda0dd;
+        }
+        .tree .toggle {
+            cursor: pointer;
+            margin-right: 5px;
+        }
+        .tree ul {
+            margin-left: 20px;
+        }
+        .tree li {
+            list-style: none;
+        }
+        .highlight {
+            background: rgba(0, 217, 255, 0.1);
+            padding: 2px;
+        }
+        .error {
+            color: #ff4757;
+            font-weight: bold;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .preset-buttons button {
+            flex: 1;
+        }
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            .buttons {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>JSON Formatter & Validator</h1>
+        <div class="preset-buttons">
+            <button onclick="loadPreset('simple')">Simple Object</button>
+            <button onclick="loadPreset('array')">Array</button>
+            <button onclick="loadPreset('nested')">Nested</button>
+            <button onclick="loadPreset('invalid')">Invalid JSON</button>
+        </div>
+        <div class="form-group">
+            <label for="json-input">JSON Input:</label>
+            <textarea id="json-input" placeholder="Paste your JSON here..."></textarea>
+        </div>
+        <div class="buttons">
+            <button onclick="validateJson()">Validate</button>
+            <button onclick="beautifyJson()">Beautify</button>
+            <button onclick="minifyJson()">Minify</button>
+            <button onclick="highlightJson()">Syntax Highlight</button>
+            <button onclick="showTreeView()">Tree View</button>
+            <button onclick="copyToClipboard()">Copy</button>
+            <button onclick="downloadJson()">Download</button>
+        </div>
+        <div class="output">
+            <pre id="output-display"></pre>
+        </div>
+    </div>
+
+    <script>
+        const inputTextarea = document.getElementById('json-input');
+        const outputDisplay = document.getElementById('output-display');
+        let currentJson = '';
+        let isValid = false;
+
+        function loadPreset(type) {
+            const presets = {
+                simple: '{"name": "John", "age": 30, "city": "New York"}',
+                array: '[{"name": "Alice", "score": 95}, {"name": "Bob", "score": 87}]',
+                nested: '{"person": {"name": "Jane", "details": {"age": 25, "hobbies": ["reading", "coding"]}}}',
+                invalid: '{"name": "Test", "missing": }'
+            };
+            inputTextarea.value = presets[type];
+            outputDisplay.innerHTML = '';
+        }
+
+        function validateJson() {
+            try {
+                JSON.parse(inputTextarea.value);
+                outputDisplay.innerHTML = '<span style="color: #4ecdc4;">Valid JSON</span>';
+                isValid = true;
+                currentJson = inputTextarea.value;
+            } catch (e) {
+                outputDisplay.innerHTML = `<span class="error">Invalid JSON: ${e.message}</span>`;
+                isValid = false;
+            }
+        }
+
+        function beautifyJson() {
+            if (!isValid) {
+                validateJson();
+                if (!isValid) return;
+            }
+            try {
+                const parsed = JSON.parse(inputTextarea.value);
+                const beautified = JSON.stringify(parsed, null, 2);
+                outputDisplay.innerHTML = `<pre>${beautified}</pre>`;
+                currentJson = beautified;
+            } catch (e) {
+                outputDisplay.innerHTML = `<span class="error">Error beautifying: ${e.message}</span>`;
+            }
+        }
+
+        function minifyJson() {
+            if (!isValid) {
+                validateJson();
+                if (!isValid) return;
+            }
+            try {
+                const parsed = JSON.parse(inputTextarea.value);
+                const minified = JSON.stringify(parsed);
+                outputDisplay.innerHTML = `<pre>${minified}</pre>`;
+                currentJson = minified;
+            } catch (e) {
+                outputDisplay.innerHTML = `<span class="error">Error minifying: ${e.message}</span>`;
+            }
+        }
+
+        function highlightJson() {
+            if (!isValid) {
+                validateJson();
+                if (!isValid) return;
+            }
+            try {
+                const json = JSON.stringify(JSON.parse(inputTextarea.value), null, 2);
+                const highlighted = json
+                    .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+                        let cls = 'number';
+                        if (/^"/.test(match)) {
+                            if (/:$/.test(match)) {
+                                cls = 'key';
+                            } else {
+                                cls = 'string';
+                            }
+                        } else if (/true|false/.test(match)) {
+                            cls = 'boolean';
+                        } else if (/null/.test(match)) {
+                            cls = 'null';
+                        }
+                        return `<span class="${cls}">${match}</span>`;
+                    });
+                outputDisplay.innerHTML = `<pre class="highlight">${highlighted}</pre>`;
+            } catch (e) {
+                outputDisplay.innerHTML = `<span class="error">Error highlighting: ${e.message}</span>`;
+            }
+        }
+
+        function showTreeView() {
+            if (!isValid) {
+                validateJson();
+                if (!isValid) return;
+            }
+            try {
+                const data = JSON.parse(inputTextarea.value);
+                const treeHtml = buildTree(data);
+                outputDisplay.innerHTML = `<div class="tree">${treeHtml}</div>`;
+            } catch (e) {
+                outputDisplay.innerHTML = `<span class="error">Error building tree: ${e.message}</span>`;
+            }
+        }
+
+        function buildTree(obj, path = '') {
+            if (obj === null) return '<span class="null">null</span>';
+            if (typeof obj === 'boolean') return `<span class="boolean">${obj}</span>`;
+            if (typeof obj === 'number') return `<span class="number">${obj}</span>`;
+            if (typeof obj === 'string') return `<span class="string">"${obj}"</span>`;
+            if (Array.isArray(obj)) {
+                let html = '<span class="toggle" onclick="toggle(this)">[+]</span>[';
+                html += '<ul style="display: none;">';
+                obj.forEach((item, index) => {
+                    html += `<li>${index}: ${buildTree(item, `${path}[${index}]`)}</li>`;
+                });
+                html += '</ul>]';
+                return html;
+            } else {
+                let html = '<span class="toggle" onclick="toggle(this)">{+}</span>{';
+                html += '<ul style="display: none;">';
+                for (const key in obj) {
+                    html += `<li><span class="key">"${key}"</span>: ${buildTree(obj[key], `${path}.${key}`)}</li>`;
+                }
+                html += '</ul>}';
+                return html;
+            }
+        }
+
+        function toggle(el) {
+            const ul = el.nextElementSibling.nextElementSibling;
+            if (ul.style.display === 'none') {
+                ul.style.display = 'block';
+                el.textContent = el.textContent.replace('+', '-');
+            } else {
+                ul.style.display = 'none';
+                el.textContent = el.textContent.replace('-', '+');
+            }
+        }
+
+        function copyToClipboard() {
+            const text = currentJson || inputTextarea.value;
+            navigator.clipboard.writeText(text).then(() => {
+                outputDisplay.innerHTML = '<span style="color: #4ecdc4;">Copied to clipboard!</span>';
+            }).catch(() => {
+                outputDisplay.innerHTML = '<span class="error">Failed to copy</span>';
+            });
+        }
+
+        function downloadJson() {
+            const text = currentJson || inputTextarea.value;
+            const blob = new Blob([text], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'formatted.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            outputDisplay.innerHTML = '<span style="color: #4ecdc4;">Downloaded!</span>';
+        }
+    </script>
+</body>
+</html>

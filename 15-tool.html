@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSS Gradient Generator</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, textarea {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .preview {
+            height: 200px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 1px solid #00d9ff;
+            background: #000;
+        }
+        .stops {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .stop {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .stop input[type="color"] {
+            width: 50px;
+            height: 40px;
+            border: none;
+            cursor: pointer;
+        }
+        .stop input[type="range"] {
+            flex: 1;
+        }
+        .presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .presets button {
+            flex: 1;
+            min-width: 120px;
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        .export-btn {
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>CSS Gradient Generator</h1>
+        
+        <div class="form-group">
+            <label>Gradient Type:</label>
+            <div>
+                <input type="radio" id="linear" name="type" value="linear" checked> <label for="linear">Linear</label>
+                <input type="radio" id="radial" name="type" value="radial"> <label for="radial">Radial</label>
+            </div>
+        </div>
+        
+        <div class="form-group" id="angle-group">
+            <label for="angle">Angle (degrees):</label>
+            <input type="range" id="angle" min="0" max="360" value="90">
+            <span id="angle-value">90°</span>
+        </div>
+        
+        <div class="form-group">
+            <label>Color Stops:</label>
+            <div class="stops" id="stops">
+                <div class="stop">
+                    <input type="color" value="#ff0000">
+                    <input type="range" min="0" max="100" value="0">
+                    <span>0%</span>
+                    <button onclick="removeStop(this)">Remove</button>
+                </div>
+                <div class="stop">
+                    <input type="color" value="#0000ff">
+                    <input type="range" min="0" max="100" value="100">
+                    <span>100%</span>
+                    <button onclick="removeStop(this)">Remove</button>
+                </div>
+            </div>
+            <button onclick="addStop()">Add Stop</button>
+        </div>
+        
+        <div class="form-group">
+            <label>Presets:</label>
+            <div class="presets">
+                <button onclick="loadPreset('sunset')">Sunset</button>
+                <button onclick="loadPreset('ocean')">Ocean</button>
+                <button onclick="loadPreset('fire')">Fire</button>
+                <button onclick="loadPreset('rainbow')">Rainbow</button>
+            </div>
+        </div>
+        
+        <div class="preview" id="preview"></div>
+        
+        <div class="form-group">
+            <label>CSS Code:</label>
+            <textarea id="css-code" readonly></textarea>
+        </div>
+        
+        <button class="export-btn" onclick="copyCode()">Copy CSS Code</button>
+    </div>
+
+    <script>
+        const typeRadios = document.querySelectorAll('input[name="type"]');
+        const angleInput = document.getElementById('angle');
+        const angleValue = document.getElementById('angle-value');
+        const angleGroup = document.getElementById('angle-group');
+        const stopsContainer = document.getElementById('stops');
+        const preview = document.getElementById('preview');
+        const cssCode = document.getElementById('css-code');
+
+        const presets = {
+            sunset: [
+                {color: '#ff7e5f', position: 0},
+                {color: '#feb47b', position: 50},
+                {color: '#ff6b6b', position: 100}
+            ],
+            ocean: [
+                {color: '#2193b0', position: 0},
+                {color: '#6dd5ed', position: 100}
+            ],
+            fire: [
+                {color: '#ff0000', position: 0},
+                {color: '#ff6600', position: 50},
+                {color: '#ffff00', position: 100}
+            ],
+            rainbow: [
+                {color: '#ff0000', position: 0},
+                {color: '#ff8000', position: 16.67},
+                {color: '#ffff00', position: 33.33},
+                {color: '#80ff00', position: 50},
+                {color: '#00ff80', position: 66.67},
+                {color: '#0080ff', position: 83.33},
+                {color: '#8000ff', position: 100}
+            ]
+        };
+
+        function updatePreview() {
+            const type = document.querySelector('input[name="type"]:checked').value;
+            const stops = Array.from(stopsContainer.querySelectorAll('.stop')).map(stop => {
+                const color = stop.querySelector('input[type="color"]').value;
+                const position = stop.querySelector('input[type="range"]').value;
+                return `${color} ${position}%`;
+            });
+            
+            let gradient;
+            if (type === 'linear') {
+                const angle = angleInput.value;
+                gradient = `linear-gradient(${angle}deg, ${stops.join(', ')})`;
+            } else {
+                gradient = `radial-gradient(${stops.join(', ')})`;
+            }
+            
+            preview.style.background = gradient;
+            cssCode.value = `background: ${gradient};`;
+        }
+
+        function updateAngleValue() {
+            angleValue.textContent = angleInput.value + '°';
+            updatePreview();
+        }
+
+        function updateStopValue(span, input) {
+            span.textContent = input.value + '%';
+            updatePreview();
+        }
+
+        function addStop() {
+            const stop = document.createElement('div');
+            stop.className = 'stop';
+            stop.innerHTML = `
+                <input type="color" value="#ffffff">
+                <input type="range" min="0" max="100" value="50" oninput="updateStopValue(this.nextElementSibling, this)">
+                <span>50%</span>
+                <button onclick="removeStop(this)">Remove</button>
+            `;
+            stopsContainer.appendChild(stop);
+            updatePreview();
+        }
+
+        function removeStop(button) {
+            if (stopsContainer.children.length > 1) {
+                button.parentElement.remove();
+                updatePreview();
+            }
+        }
+
+        function loadPreset(name) {
+            const presetStops = presets[name];
+            stopsContainer.innerHTML = '';
+            presetStops.forEach(stop => {
+                const stopDiv = document.createElement('div');
+                stopDiv.className = 'stop';
+                stopDiv.innerHTML = `
+                    <input type="color" value="${stop.color}">
+                    <input type="range" min="0" max="100" value="${stop.position}" oninput="updateStopValue(this.nextElementSibling, this)">
+                    <span>${stop.position}%</span>
+                    <button onclick="removeStop(this)">Remove</button>
+                `;
+                stopsContainer.appendChild(stopDiv);
+            });
+            updatePreview();
+        }
+
+        function copyCode() {
+            cssCode.select();
+            document.execCommand('copy');
+            alert('CSS code copied to clipboard!');
+        }
+
+        typeRadios.forEach(radio => {
+            radio.addEventListener('change', () => {
+                angleGroup.style.display = radio.value === 'linear' ? 'block' : 'none';
+                updatePreview();
+            });
+        });
+
+        angleInput.addEventListener('input', updateAngleValue);
+
+        // Initialize
+        angleGroup.style.display = 'block';
+        updatePreview();
+
+        // Update on color change
+        stopsContainer.addEventListener('input', updatePreview);
+    </script>
+</body>
+</html>

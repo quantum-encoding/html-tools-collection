@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Unit Converter</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00d9ff;
+        }
+        input, select, textarea {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        input:focus, select:focus {
+            outline: none;
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.5);
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .converter-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .converter-row input {
+            flex: 1;
+            min-width: 100px;
+        }
+        .converter-row select {
+            flex: 1;
+            min-width: 150px;
+        }
+        .swap-btn {
+            padding: 10px;
+            font-size: 18px;
+        }
+        .favorites, .history {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .favorites ul, .history ul {
+            list-style: none;
+            padding: 0;
+        }
+        .favorites li, .history li {
+            background: rgba(0, 217, 255, 0.1);
+            margin-bottom: 5px;
+            padding: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .favorites li:hover, .history li:hover {
+            background: rgba(0, 217, 255, 0.2);
+        }
+        .export-btn {
+            margin-top: 10px;
+        }
+        .search-input {
+            width: 100%;
+        }
+        @media (max-width: 768px) {
+            .converter-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Universal Unit Converter</h1>
+        
+        <div class="section">
+            <h2>Unit Converter</h2>
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category">
+                    <option value="length">Length</option>
+                    <option value="weight">Weight</option>
+                    <option value="temperature">Temperature</option>
+                    <option value="data">Data</option>
+                    <option value="time">Time</option>
+                    <option value="speed">Speed</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="search">Search Units</label>
+                <input type="text" id="search" class="search-input" placeholder="Type to filter units...">
+            </div>
+            <div class="converter-row">
+                <input type="number" id="value" placeholder="Enter value" step="any">
+                <select id="from-unit"></select>
+                <button class="swap-btn" id="swap">&harr;</button>
+                <select id="to-unit"></select>
+                <input type="text" id="result" placeholder="Result" readonly>
+            </div>
+            <button id="add-favorite">Add to Favorites</button>
+        </div>
+        
+        <div class="section">
+            <h2>Favorites</h2>
+            <ul id="favorites-list"></ul>
+            <button class="export-btn" id="export-favorites">Export Favorites</button>
+        </div>
+        
+        <div class="section">
+            <h2>History</h2>
+            <ul id="history-list"></ul>
+            <button class="export-btn" id="export-history">Export History</button>
+        </div>
+    </div>
+    
+    <script>
+        const units = {
+            length: {
+                meter: 1,
+                kilometer: 1000,
+                centimeter: 0.01,
+                millimeter: 0.001,
+                mile: 1609.344,
+                yard: 0.9144,
+                foot: 0.3048,
+                inch: 0.0254
+            },
+            weight: {
+                kilogram: 1,
+                gram: 0.001,
+                pound: 0.453592,
+                ounce: 0.0283495,
+                ton: 1000
+            },
+            temperature: {
+                celsius: 'c',
+                fahrenheit: 'f',
+                kelvin: 'k'
+            },
+            data: {
+                byte: 1,
+                kilobyte: 1024,
+                megabyte: 1024**2,
+                gigabyte: 1024**3,
+                terabyte: 1024**4
+            },
+            time: {
+                second: 1,
+                minute: 60,
+                hour: 3600,
+                day: 86400,
+                week: 604800,
+                year: 31536000
+            },
+            speed: {
+                'm/s': 1,
+                'km/h': 1/3.6,
+                'mph': 0.44704,
+                'knot': 0.514444
+            }
+        };
+
+        const categorySelect = document.getElementById('category');
+        const searchInput = document.getElementById('search');
+        const valueInput = document.getElementById('value');
+        const fromSelect = document.getElementById('from-unit');
+        const toSelect = document.getElementById('to-unit');
+        const resultInput = document.getElementById('result');
+        const swapBtn = document.getElementById('swap');
+        const addFavoriteBtn = document.getElementById('add-favorite');
+        const favoritesList = document.getElementById('favorites-list');
+        const historyList = document.getElementById('history-list');
+        const exportFavoritesBtn = document.getElementById('export-favorites');
+        const exportHistoryBtn = document.getElementById('export-history');
+
+        let favorites = JSON.parse(localStorage.getItem('unitConverterFavorites')) || [];
+        let history = JSON.parse(localStorage.getItem('unitConverterHistory')) || [];
+
+        function populateUnits(category) {
+            const unitList = Object.keys(units[category]);
+            fromSelect.innerHTML = '';
+            toSelect.innerHTML = '';
+            unitList.forEach(unit => {
+                const option1 = document.createElement('option');
+                option1.value = unit;
+                option1.textContent = unit;
+                fromSelect.appendChild(option1);
+                const option2 = document.createElement('option');
+                option2.value = unit;
+                option2.textContent = unit;
+                toSelect.appendChild(option2);
+            });
+        }
+
+        function filterUnits(query) {
+            const category = categorySelect.value;
+            const unitList = Object.keys(units[category]);
+            const filtered = unitList.filter(unit => unit.toLowerCase().includes(query.toLowerCase()));
+            fromSelect.innerHTML = '';
+            toSelect.innerHTML = '';
+            filtered.forEach(unit => {
+                const option1 = document.createElement('option');
+                option1.value = unit;
+                option1.textContent = unit;
+                fromSelect.appendChild(option1);
+                const option2 = document.createElement('option');
+                option2.value = unit;
+                option2.textContent = unit;
+                toSelect.appendChild(option2);
+            });
+        }
+
+        function convert(value, from, to, category) {
+            if (category === 'temperature') {
+                return convertTemperature(value, from, to);
+            }
+            const fromFactor = units[category][from];
+            const toFactor = units[category][to];
+            return (value * fromFactor) / toFactor;
+        }
+
+        function convertTemperature(value, from, to) {
+            let celsius;
+            if (from === 'celsius') celsius = value;
+            else if (from === 'fahrenheit') celsius = (value - 32) * 5/9;
+            else if (from === 'kelvin') celsius = value - 273.15;
+
+            if (to === 'celsius') return celsius;
+            else if (to === 'fahrenheit') return (celsius * 9/5) + 32;
+            else if (to === 'kelvin') return celsius + 273.15;
+        }
+
+        function updateResult() {
+            const value = parseFloat(valueInput.value);
+            const category = categorySelect.value;
+            const from = fromSelect.value;
+            const to = toSelect.value;
+            if (isNaN(value) || !from || !to) {
+                resultInput.value = '';
+                return;
+            }
+            const result = convert(value, from, to, category);
+            resultInput.value = result.toFixed(6).replace(/\.?0+$/, '');
+            addToHistory(value, from, to, result, category);
+        }
+
+        function addToHistory(value, from, to, result, category) {
+            const entry = `${value} ${from} = ${result} ${to} (${category})`;
+            if (history.length >= 50) history.shift();
+            history.push(entry);
+            localStorage.setItem('unitConverterHistory', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function renderFavorites() {
+            favoritesList.innerHTML = '';
+            favorites.forEach((fav, index) => {
+                const li = document.createElement('li');
+                li.textContent = `${fav.from} to ${fav.to} (${fav.category})`;
+                li.addEventListener('click', () => {
+                    categorySelect.value = fav.category;
+                    populateUnits(fav.category);
+                    fromSelect.value = fav.from;
+                    toSelect.value = fav.to;
+                    updateResult();
+                });
+                const removeBtn = document.createElement('button');
+                removeBtn.textContent = 'Remove';
+                removeBtn.style.marginLeft = '10px';
+                removeBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    favorites.splice(index, 1);
+                    localStorage.setItem('unitConverterFavorites', JSON.stringify(favorites));
+                    renderFavorites();
+                });
+                li.appendChild(removeBtn);
+                favoritesList.appendChild(li);
+            });
+        }
+
+        function renderHistory() {
+            historyList.innerHTML = '';
+            history.slice(-10).reverse().forEach(entry => {
+                const li = document.createElement('li');
+                li.textContent = entry;
+                historyList.appendChild(li);
+            });
+        }
+
+        function exportData(data, filename) {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        categorySelect.addEventListener('change', () => {
+            populateUnits(categorySelect.value);
+            updateResult();
+        });
+
+        searchInput.addEventListener('input', () => {
+            filterUnits(searchInput.value);
+        });
+
+        valueInput.addEventListener('input', updateResult);
+        fromSelect.addEventListener('change', updateResult);
+        toSelect.addEventListener('change', updateResult);
+
+        swapBtn.addEventListener('click', () => {
+            const temp = fromSelect.value;
+            fromSelect.value = toSelect.value;
+            toSelect.value = temp;
+            updateResult();
+        });
+
+        addFavoriteBtn.addEventListener('click', () => {
+            const fav = {
+                category: categorySelect.value,
+                from: fromSelect.value,
+                to: toSelect.value
+            };
+            if (!favorites.some(f => f.category === fav.category && f.from === fav.from && f.to === fav.to)) {
+                favorites.push(fav);
+                localStorage.setItem('unitConverterFavorites', JSON.stringify(favorites));
+                renderFavorites();
+            }
+        });
+
+        exportFavoritesBtn.addEventListener('click', () => exportData(favorites, 'favorites.json'));
+        exportHistoryBtn.addEventListener('click', () => exportData(history, 'history.json'));
+
+        populateUnits(categorySelect.value);
+        renderFavorites();
+        renderHistory();
+    </script>
+</body>
+</html>

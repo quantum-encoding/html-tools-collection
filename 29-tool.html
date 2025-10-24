@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Typing Speed Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        select, input, textarea {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        textarea {
+            resize: none;
+            height: 200px;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .stat {
+            text-align: center;
+            background: rgba(0, 217, 255, 0.1);
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #00d9ff;
+            flex: 1;
+            min-width: 100px;
+            margin: 5px;
+        }
+        .stat span {
+            display: block;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        .text-display {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 5px;
+            border: 1px solid #00d9ff;
+            margin-bottom: 10px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            min-height: 100px;
+        }
+        .correct {
+            color: #00ff00;
+        }
+        .incorrect {
+            color: #ff0000;
+            text-decoration: underline;
+        }
+        .leaderboard table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .leaderboard th, .leaderboard td {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            text-align: center;
+        }
+        .leaderboard th {
+            background: rgba(0, 217, 255, 0.2);
+        }
+        .chart-container {
+            margin-top: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #00d9ff;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            .stats {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Typing Speed Test</h1>
+        
+        <div class="section">
+            <h2>Settings</h2>
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="difficulty">Difficulty Level:</label>
+                    <select id="difficulty">
+                        <option value="easy">Easy</option>
+                        <option value="medium">Medium</option>
+                        <option value="hard">Hard</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="textSelect">Text Selection:</label>
+                    <select id="textSelect"></select>
+                </div>
+            </div>
+            <button id="startBtn">Start Test</button>
+            <button id="resetBtn" disabled>Reset</button>
+        </div>
+        
+        <div class="section">
+            <h2>Test Area</h2>
+            <div id="textDisplay" class="text-display"></div>
+            <textarea id="inputArea" placeholder="Start typing here..." disabled></textarea>
+            <div class="stats">
+                <div class="stat">Time Left: <span id="timeLeft">60</span>s</div>
+                <div class="stat">WPM: <span id="wpm">0</span></div>
+                <div class="stat">Accuracy: <span id="accuracy">0</span>%</div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>Results & Leaderboard</h2>
+            <div id="results" style="display: none;">
+                <p>Test completed! WPM: <span id="finalWpm"></span>, Accuracy: <span id="finalAccuracy"></span>%</p>
+                <input type="text" id="nameInput" placeholder="Enter your name for leaderboard">
+                <button id="saveBtn">Save Score</button>
+                <button id="exportBtn">Export Leaderboard</button>
+            </div>
+            <div class="leaderboard">
+                <table id="leaderboardTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Difficulty</th>
+                            <th>WPM</th>
+                            <th>Accuracy</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboardBody"></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>Progress Chart</h2>
+            <div class="chart-container">
+                <canvas id="progressChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const texts = {
+            easy: [
+                "The quick brown fox jumps over the lazy dog.",
+                "Hello world, welcome to the typing test.",
+                "This is a simple sentence for practice."
+            ],
+            medium: [
+                "In a hole in the ground there lived a hobbit. Not a nasty, dirty, wet hole, filled with the ends of worms and an oozy smell, nor yet a dry, bare, sandy hole with nothing in it to sit down on or to eat: it was a hobbit-hole, and that means comfort.",
+                "The art of programming is the skill of controlling complexity. It is the most difficult skill to learn and the most important skill to master.",
+                "To be or not to be, that is the question. Whether 'tis nobler in the mind to suffer the slings and arrows of outrageous fortune, or to take arms against a sea of troubles."
+            ],
+            hard: [
+                "Pneumonia can be prevented by vaccination. It is a serious infection that affects the lungs and can be life-threatening, especially for vulnerable populations such as the elderly, young children, and those with weakened immune systems.",
+                "The phenomenon of quantum entanglement, discovered by Einstein, Podolsky, and Rosen in 1935, has been experimentally verified and is a cornerstone of quantum mechanics, demonstrating that particles can be instantaneously correlated regardless of distance.",
+                "In cryptography, the Advanced Encryption Standard (AES) is a symmetric encryption algorithm widely used across the globe to secure data. It was established by the U.S. National Institute of Standards and Technology in 2001."
+            ]
+        };
+
+        let currentText = '';
+        let startTime;
+        let timer;
+        let timeLeft = 60;
+        let isTestActive = false;
+        let leaderboard = JSON.parse(localStorage.getItem('typingLeaderboard')) || [];
+        let attempts = JSON.parse(localStorage.getItem('typingAttempts')) || [];
+
+        const difficultySelect = document.getElementById('difficulty');
+        const textSelect = document.getElementById('textSelect');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const textDisplay = document.getElementById('textDisplay');
+        const inputArea = document.getElementById('inputArea');
+        const timeLeftSpan = document.getElementById('timeLeft');
+        const wpmSpan = document.getElementById('wpm');
+        const accuracySpan = document.getElementById('accuracy');
+        const resultsDiv = document.getElementById('results');
+        const finalWpm = document.getElementById('finalWpm');
+        const finalAccuracy = document.getElementById('finalAccuracy');
+        const nameInput = document.getElementById('nameInput');
+        const saveBtn = document.getElementById('saveBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const leaderboardBody = document.getElementById('leaderboardBody');
+        const progressChartCanvas = document.getElementById('progressChart');
+
+        let chart;
+
+        function updateTextOptions() {
+            const difficulty = difficultySelect.value;
+            textSelect.innerHTML = '';
+            texts[difficulty].forEach((text, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `Text ${index + 1}`;
+                textSelect.appendChild(option);
+            });
+            updateTextDisplay();
+        }
+
+        function updateTextDisplay() {
+            const difficulty = difficultySelect.value;
+            const textIndex = textSelect.value;
+            currentText = texts[difficulty][textIndex];
+            textDisplay.textContent = currentText;
+        }
+
+        function startTest() {
+            if (isTestActive) return;
+            isTestActive = true;
+            startTime = Date.now();
+            timeLeft = 60;
+            timeLeftSpan.textContent = timeLeft;
+            inputArea.value = '';
+            inputArea.disabled = false;
+            inputArea.focus();
+            startBtn.disabled = true;
+            resetBtn.disabled = false;
+            resultsDiv.style.display = 'none';
+            timer = setInterval(() => {
+                timeLeft--;
+                timeLeftSpan.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    endTest();
+                }
+            }, 1000);
+        }
+
+        function endTest() {
+            clearInterval(timer);
+            isTestActive = false;
+            inputArea.disabled = true;
+            startBtn.disabled = false;
+            resetBtn.disabled = true;
+            const input = inputArea.value;
+            const timeElapsed = (Date.now() - startTime) / 1000 / 60; // minutes
+            const wordsTyped = input.trim().split(/\s+/).length;
+            const wpm = Math.round(wordsTyped / timeElapsed);
+            const accuracy = calculateAccuracy(input, currentText);
+            wpmSpan.textContent = wpm;
+            accuracySpan.textContent = accuracy;
+            finalWpm.textContent = wpm;
+            finalAccuracy.textContent = accuracy;
+            resultsDiv.style.display = 'block';
+            attempts.push({ wpm, accuracy, difficulty: difficultySelect.value, date: new Date().toISOString() });
+            localStorage.setItem('typingAttempts', JSON.stringify(attempts));
+            updateChart();
+        }
+
+        function calculateAccuracy(input, target) {
+            let correct = 0;
+            const minLength = Math.min(input.length, target.length);
+            for (let i = 0; i < minLength; i++) {
+                if (input[i] === target[i]) correct++;
+            }
+            return Math.round((correct / target.length) * 100);
+        }
+
+        function resetTest() {
+            clearInterval(timer);
+            isTestActive = false;
+            timeLeft = 60;
+            timeLeftSpan.textContent = timeLeft;
+            wpmSpan.textContent = '0';
+            accuracySpan.textContent = '0';
+            inputArea.value = '';
+            inputArea.disabled = true;
+            startBtn.disabled = false;
+            resetBtn.disabled = true;
+            resultsDiv.style.display = 'none';
+            updateTextDisplay();
+        }
+
+        function saveScore() {
+            const name = nameInput.value.trim();
+            if (!name) return alert('Please enter your name.');
+            const wpm = parseInt(finalWpm.textContent);
+            const accuracy = parseInt(finalAccuracy.textContent);
+            leaderboard.push({ name, difficulty: difficultySelect.value, wpm, accuracy });
+            leaderboard.sort((a, b) => b.wpm - a.wpm);
+            localStorage.setItem('typingLeaderboard', JSON.stringify(leaderboard));
+            updateLeaderboard();
+            nameInput.value = '';
+        }
+
+        function updateLeaderboard() {
+            leaderboardBody.innerHTML = '';
+            leaderboard.forEach(entry => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${entry.name}</td>
+                    <td>${entry.difficulty}</td>
+                    <td>${entry.wpm}</td>
+                    <td>${entry.accuracy}%</td>
+                `;
+                leaderboardBody.appendChild(row);
+            });
+        }
+
+        function updateChart() {
+            const labels = attempts.map((_, i) => i + 1);
+            const wpmData = attempts.map(a => a.wpm);
+            if (chart) chart.destroy();
+            chart = new Chart(progressChartCanvas, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'WPM',
+                        data: wpmData,
+                        borderColor: '#00d9ff',
+                        backgroundColor: 'rgba(0, 217, 255, 0.1)',
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: '#00d9ff' }
+                        },
+                        x: {
+                            ticks: { color: '#00d9ff' }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#00d9ff' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function exportLeaderboard() {
+            const dataStr = JSON.stringify(leaderboard, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'leaderboard.json';
+            link.click();
+        }
+
+        function highlightText() {
+            const input = inputArea.value;
+            let highlighted = '';
+            for (let i = 0; i < currentText.length; i++) {
+                if (i < input.length) {
+                    if (input[i] === currentText[i]) {
+                        highlighted += `<span class="correct">${currentText[i]}</span>`;
+                    } else {
+                        highlighted += `<span class="incorrect">${currentText[i]}</span>`;
+                    }
+                } else {
+                    highlighted += currentText[i];
+                }
+            }
+            textDisplay.innerHTML = highlighted;
+            if (isTestActive) {
+                const timeElapsed = (Date.now() - startTime) / 1000 / 60;
+                const wordsTyped = input.trim().split(/\s+/).length;
+                const wpm = Math.round(wordsTyped / timeElapsed);
+                const accuracy = calculateAccuracy(input, currentText);
+                wpmSpan.textContent = wpm;
+                accuracySpan.textContent = accuracy;
+            }
+        }
+
+        difficultySelect.addEventListener('change', updateTextOptions);
+        textSelect.addEventListener('change', updateTextDisplay);
+        startBtn.addEventListener('click', startTest);
+        resetBtn.addEventListener('click', resetTest);
+        inputArea.addEventListener('input', highlightText);
+        saveBtn.addEventListener('click', saveScore);
+        exportBtn.addEventListener('click', exportLeaderboard);
+
+        updateTextOptions();
+        updateLeaderboard();
+        updateChart();
+    </script>
+</body>
+</html>

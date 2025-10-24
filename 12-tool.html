@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Password Generator</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="range"], input[type="number"], input[type="checkbox"] {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            background: #16213e;
+            outline: none;
+            border-radius: 5px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #00d9ff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px #00d9ff;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #00d9ff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px #00d9ff;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+        .strength-meter {
+            height: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .strength-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+        .weak { background: #ff4444; }
+        .fair { background: #ffaa00; }
+        .good { background: #ffff00; }
+        .strong { background: #00ff00; }
+        .excellent { background: #00d9ff; }
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 100px;
+        }
+        .input-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .input-row > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0;
+        }
+        .checkbox-group input {
+            margin-right: 5px;
+        }
+        .generated-password {
+            background: rgba(0, 217, 255, 0.1);
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 1.2em;
+            word-break: break-all;
+        }
+        .bulk-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Secure Password Generator</h1>
+        <div class="form-group">
+            <label for="length">Password Length: <span id="length-value">12</span></label>
+            <input type="range" id="length" min="8" max="128" value="12">
+        </div>
+        <div class="form-group">
+            <label>Character Sets:</label>
+            <div class="checkbox-group">
+                <label><input type="checkbox" id="lowercase" checked> Lowercase (a-z)</label>
+                <label><input type="checkbox" id="uppercase" checked> Uppercase (A-Z)</label>
+                <label><input type="checkbox" id="numbers" checked> Numbers (0-9)</label>
+                <label><input type="checkbox" id="symbols" checked> Symbols (!@#$%^&*)</label>
+            </div>
+        </div>
+        <div class="form-group">
+            <label><input type="checkbox" id="pronounceable"> Pronounceable</label>
+        </div>
+        <div class="form-group">
+            <label for="bulk-count">Bulk Generate Count:</label>
+            <input type="number" id="bulk-count" min="1" max="100" value="5">
+        </div>
+        <div class="form-group">
+            <label>Password Strength:</label>
+            <div class="strength-meter">
+                <div class="strength-fill" id="strength-fill"></div>
+            </div>
+        </div>
+        <div class="input-row">
+            <button id="generate-single">Generate Single</button>
+            <button id="generate-bulk">Generate Bulk</button>
+            <button id="copy">Copy to Clipboard</button>
+            <button id="download">Download as TXT</button>
+        </div>
+        <div class="form-group">
+            <label for="output">Generated Passwords:</label>
+            <textarea id="output" readonly></textarea>
+        </div>
+    </div>
+    <script>
+        const lengthSlider = document.getElementById('length');
+        const lengthValue = document.getElementById('length-value');
+        const checkboxes = {
+            lowercase: document.getElementById('lowercase'),
+            uppercase: document.getElementById('uppercase'),
+            numbers: document.getElementById('numbers'),
+            symbols: document.getElementById('symbols')
+        };
+        const pronounceable = document.getElementById('pronounceable');
+        const bulkCount = document.getElementById('bulk-count');
+        const generateSingle = document.getElementById('generate-single');
+        const generateBulk = document.getElementById('generate-bulk');
+        const copyBtn = document.getElementById('copy');
+        const downloadBtn = document.getElementById('download');
+        const output = document.getElementById('output');
+        const strengthFill = document.getElementById('strength-fill');
+
+        lengthSlider.addEventListener('input', () => {
+            lengthValue.textContent = lengthSlider.value;
+            updateStrength();
+        });
+
+        Object.values(checkboxes).forEach(cb => cb.addEventListener('change', updateStrength));
+        pronounceable.addEventListener('change', updateStrength);
+
+        generateSingle.addEventListener('click', () => {
+            const pwd = generatePassword();
+            output.value = pwd;
+        });
+
+        generateBulk.addEventListener('click', () => {
+            const count = parseInt(bulkCount.value);
+            const passwords = [];
+            for (let i = 0; i < count; i++) {
+                passwords.push(generatePassword());
+            }
+            output.value = passwords.join('\n');
+        });
+
+        copyBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(output.value).then(() => {
+                alert('Copied to clipboard!');
+            });
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            const blob = new Blob([output.value], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'passwords.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        function updateStrength() {
+            const length = parseInt(lengthSlider.value);
+            const charSets = Object.values(checkboxes).filter(cb => cb.checked).length;
+            let score = (length / 128) * 25 + charSets * 25;
+            if (pronounceable.checked) score -= 10;
+            let fillClass = 'weak';
+            if (score >= 20) fillClass = 'fair';
+            if (score >= 40) fillClass = 'good';
+            if (score >= 60) fillClass = 'strong';
+            if (score >= 80) fillClass = 'excellent';
+            strengthFill.className = 'strength-fill ' + fillClass;
+            strengthFill.style.width = Math.min(score, 100) + '%';
+        }
+
+        function generatePassword() {
+            const length = parseInt(lengthSlider.value);
+            let chars = '';
+            if (checkboxes.lowercase.checked) chars += 'abcdefghijklmnopqrstuvwxyz';
+            if (checkboxes.uppercase.checked) chars += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            if (checkboxes.numbers.checked) chars += '0123456789';
+            if (checkboxes.symbols.checked) chars += '!@#$%^&*()_+-=[]{}|;:,.<>?';
+            if (chars === '') return 'Please select at least one character set.';
+
+            if (pronounceable.checked) {
+                return generatePronounceable(length);
+            }
+
+            const array = new Uint8Array(length);
+            crypto.getRandomValues(array);
+            let password = '';
+            for (let i = 0; i < length; i++) {
+                password += chars[array[i] % chars.length];
+            }
+            return password;
+        }
+
+        function generatePronounceable(length) {
+            const vowels = 'aeiou';
+            const consonants = 'bcdfghjklmnpqrstvwxyz';
+            let password = '';
+            for (let i = 0; i < length; i++) {
+                const isVowel = i % 2 === 0;
+                const set = isVowel ? vowels : consonants;
+                const randomIndex = Math.floor(Math.random() * set.length);
+                password += set[randomIndex];
+            }
+            // Ensure at least one uppercase and one number/symbol if possible
+            if (checkboxes.uppercase.checked && password.length > 1) {
+                const index = Math.floor(Math.random() * password.length);
+                password = password.substring(0, index) + password[index].toUpperCase() + password.substring(index + 1);
+            }
+            if ((checkboxes.numbers.checked || checkboxes.symbols.checked) && password.length > 2) {
+                let extras = '';
+                if (checkboxes.numbers.checked) extras += '0123456789';
+                if (checkboxes.symbols.checked) extras += '!@#$%^&*';
+                const index = Math.floor(Math.random() * password.length);
+                const extraChar = extras[Math.floor(Math.random() * extras.length)];
+                password = password.substring(0, index) + extraChar + password.substring(index + 1);
+            }
+            return password;
+        }
+
+        updateStrength();
+    </script>
+</body>
+</html>
