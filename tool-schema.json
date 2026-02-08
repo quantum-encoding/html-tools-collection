@@ -1,0 +1,137 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "HTML Tool Definition",
+  "description": "Schema for defining a new HTML tool that AI or other tools can use to generate a self-contained single-file HTML tool matching the collection's cyberpunk theme.",
+  "type": "object",
+  "required": ["name", "description", "category", "html_sections"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "The display name of the tool (e.g., 'Pie Chart Generator')"
+    },
+    "description": {
+      "type": "string",
+      "description": "A one-sentence description of what the tool does"
+    },
+    "category": {
+      "type": "string",
+      "enum": ["data-visualization", "developer-tools", "design", "generators", "productivity", "games", "calculators", "education"],
+      "description": "The tool category"
+    },
+    "tags": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Searchable tags for the tool"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "url"],
+        "properties": {
+          "name": {"type": "string", "description": "Library name"},
+          "url": {"type": "string", "format": "uri", "description": "CDN URL for the script tag"}
+        }
+      },
+      "description": "External CDN libraries needed"
+    },
+    "features": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "List of features the tool should have"
+    },
+    "complexity": {
+      "type": "string",
+      "enum": ["low", "medium", "high"],
+      "description": "Implementation complexity"
+    },
+    "html_sections": {
+      "type": "object",
+      "description": "The actual content sections that make up the tool's HTML body",
+      "required": ["title", "ui_elements", "javascript_logic"],
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "The h1 title shown at the top of the tool"
+        },
+        "ui_elements": {
+          "type": "array",
+          "description": "List of UI components to render in the tool",
+          "items": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["text-input", "number-input", "textarea", "select", "button", "color-input", "range-slider", "checkbox", "radio-group", "file-upload", "canvas", "output-display", "container", "table"],
+                "description": "The type of UI element"
+              },
+              "id": {"type": "string", "description": "HTML id attribute"},
+              "label": {"type": "string", "description": "Label text for the element"},
+              "placeholder": {"type": "string"},
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {"type": "string"},
+                    "label": {"type": "string"}
+                  }
+                },
+                "description": "Options for select or radio-group elements"
+              },
+              "default_value": {"type": "string"},
+              "min": {"type": "number"},
+              "max": {"type": "number"},
+              "step": {"type": "number"},
+              "action": {"type": "string", "description": "JavaScript function name to call on click (for buttons)"},
+              "width": {"type": "string", "description": "CSS width (e.g., '100%', '300px')"},
+              "height": {"type": "string", "description": "CSS height (e.g., '400px')"},
+              "children": {
+                "type": "array",
+                "description": "Nested UI elements (for container type)",
+                "items": {"$ref": "#/properties/html_sections/properties/ui_elements/items"}
+              }
+            }
+          }
+        },
+        "custom_css": {
+          "type": "string",
+          "description": "Additional CSS rules beyond the base theme (optional). The base cyberpunk theme is applied automatically."
+        },
+        "javascript_logic": {
+          "type": "string",
+          "description": "The JavaScript code that powers the tool's functionality. This goes inside a <script> tag. Do NOT include the base theme styles - they are added automatically."
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "name": "Word Frequency Counter",
+      "description": "Analyze text to find the most frequently used words with a visual bar chart.",
+      "category": "developer-tools",
+      "tags": ["text", "frequency", "analysis", "chart"],
+      "dependencies": [
+        {"name": "Chart.js", "url": "https://cdn.jsdelivr.net/npm/chart.js"}
+      ],
+      "features": ["Word frequency counting", "Stop word filtering", "Bar chart visualization", "Copy results"],
+      "complexity": "medium",
+      "html_sections": {
+        "title": "Word Frequency Counter",
+        "ui_elements": [
+          {"type": "textarea", "id": "input-text", "label": "Paste your text below:", "placeholder": "Enter or paste text here...", "height": "200px"},
+          {"type": "container", "id": "button-row", "children": [
+            {"type": "button", "id": "analyze-btn", "label": "Analyze", "action": "analyzeText()"},
+            {"type": "button", "id": "clear-btn", "label": "Clear", "action": "clearAll()"},
+            {"type": "checkbox", "id": "filter-stop", "label": "Filter stop words", "default_value": "true"}
+          ]},
+          {"type": "canvas", "id": "freq-chart", "width": "100%", "height": "400px"},
+          {"type": "output-display", "id": "results-table"}
+        ],
+        "custom_css": ".results-row { display: flex; justify-content: space-between; padding: 8px; border-bottom: 1px solid rgba(0, 217, 255, 0.2); }",
+        "javascript_logic": "const stopWords = new Set(['the','a','an','and','or','but','in','on','at','to','for','of','is','it','that','this','was','are','be','has','had','have','with','as','by','from','not','no','do','if','so','up','out','can']);\nlet chart = null;\n\nfunction analyzeText() {\n  const text = document.getElementById('input-text').value.toLowerCase();\n  const filterStop = document.getElementById('filter-stop').checked;\n  const words = text.match(/\\b[a-z]+\\b/g) || [];\n  const freq = {};\n  words.forEach(w => { if (!filterStop || !stopWords.has(w)) freq[w] = (freq[w] || 0) + 1; });\n  const sorted = Object.entries(freq).sort((a,b) => b[1] - a[1]).slice(0, 20);\n  renderChart(sorted);\n  renderTable(sorted);\n}\n\nfunction renderChart(data) {\n  const ctx = document.getElementById('freq-chart').getContext('2d');\n  if (chart) chart.destroy();\n  chart = new Chart(ctx, { type: 'bar', data: { labels: data.map(d=>d[0]), datasets: [{ label: 'Frequency', data: data.map(d=>d[1]), backgroundColor: 'rgba(0,217,255,0.6)', borderColor: '#00d9ff', borderWidth: 1 }] }, options: { scales: { y: { beginAtZero: true, ticks: { color: '#00d9ff' } }, x: { ticks: { color: '#00d9ff' } } }, plugins: { legend: { labels: { color: '#00d9ff' } } } } });\n}\n\nfunction renderTable(data) {\n  const el = document.getElementById('results-table');\n  el.innerHTML = '<h3>Top Words</h3>' + data.map(([w,c]) => `<div class=\"results-row\"><span>${w}</span><span>${c}</span></div>`).join('');\n}\n\nfunction clearAll() { document.getElementById('input-text').value = ''; if(chart) chart.destroy(); document.getElementById('results-table').innerHTML = ''; }"
+      }
+    }
+  ]
+}

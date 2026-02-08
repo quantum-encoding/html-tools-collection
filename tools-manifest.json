@@ -1,0 +1,703 @@
+{
+  "schema_version": "1.0",
+  "collection": {
+    "name": "HTML Tools Collection",
+    "description": "A collection of self-contained, single-file HTML tools with a consistent cyberpunk aesthetic theme.",
+    "total_tools": 50,
+    "theme": {
+      "font_family": "'Courier New', monospace",
+      "background": "linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%)",
+      "primary_color": "#00d9ff",
+      "secondary_color": "#0099cc",
+      "text_color": "#00d9ff",
+      "container_bg": "rgba(0, 0, 0, 0.8)",
+      "container_border": "2px solid #00d9ff",
+      "container_shadow": "0 0 30px rgba(0, 217, 255, 0.5)",
+      "button_gradient": "linear-gradient(45deg, #00d9ff, #0099cc)",
+      "button_text_color": "#0f0f23",
+      "input_bg": "rgba(0, 217, 255, 0.1)",
+      "input_border": "1px solid #00d9ff",
+      "glow_shadow": "0 0 20px #00d9ff"
+    }
+  },
+  "categories": [
+    {
+      "id": "data-visualization",
+      "name": "Data Visualization",
+      "description": "Tools for creating charts, graphs, and visual data representations"
+    },
+    {
+      "id": "developer-tools",
+      "name": "Developer Tools",
+      "description": "Utilities for coding, formatting, and debugging"
+    },
+    {
+      "id": "design",
+      "name": "Design Tools",
+      "description": "Tools for colors, gradients, images, and visual design"
+    },
+    {
+      "id": "generators",
+      "name": "Generators",
+      "description": "Tools that generate content like QR codes, text, UUIDs, and art"
+    },
+    {
+      "id": "productivity",
+      "name": "Productivity",
+      "description": "Task management, timers, document creation, and workflow tools"
+    },
+    {
+      "id": "games",
+      "name": "Games & Entertainment",
+      "description": "Interactive games, music tools, and entertainment"
+    },
+    {
+      "id": "calculators",
+      "name": "Calculators & Converters",
+      "description": "Math calculators, unit converters, and computation tools"
+    },
+    {
+      "id": "education",
+      "name": "Educational Tools",
+      "description": "Learning aids, reference materials, and study helpers"
+    }
+  ],
+  "tools": [
+    {
+      "id": 1,
+      "file": "01-tool.html",
+      "name": "Pie Chart Generator",
+      "description": "Interactive pie charts with 3D effects, customizable data input, and export functionality.",
+      "category": "data-visualization",
+      "tags": ["chart", "pie", "visualization", "export", "3d"],
+      "dependencies": [
+        {"name": "Chart.js", "url": "https://cdn.jsdelivr.net/npm/chart.js"},
+        {"name": "html2canvas", "url": "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"}
+      ],
+      "features": ["Dynamic data entry", "3D chart effects", "PNG export", "Color customization"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 2,
+      "file": "02-tool.html",
+      "name": "Line Graph Visualizer",
+      "description": "Multi-line graph creation with zoom, pan, and trendline analysis.",
+      "category": "data-visualization",
+      "tags": ["chart", "line", "visualization", "trendline", "zoom"],
+      "dependencies": [
+        {"name": "Chart.js", "url": "https://cdn.jsdelivr.net/npm/chart.js"},
+        {"name": "chartjs-plugin-zoom", "url": "https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom"}
+      ],
+      "features": ["Multiple datasets", "Zoom and pan", "Trendline analysis", "Responsive layout"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 3,
+      "file": "03-tool.html",
+      "name": "Scatter Plot Maker",
+      "description": "Scatter plot creation with correlation analysis and regression lines.",
+      "category": "data-visualization",
+      "tags": ["chart", "scatter", "visualization", "regression", "correlation"],
+      "dependencies": [
+        {"name": "Chart.js", "url": "https://cdn.jsdelivr.net/npm/chart.js"}
+      ],
+      "features": ["Customizable datasets", "Regression lines", "Correlation analysis"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 4,
+      "file": "04-tool.html",
+      "name": "Gantt Chart Builder",
+      "description": "Project timeline visualization with task dependencies and export.",
+      "category": "data-visualization",
+      "tags": ["chart", "gantt", "project-management", "timeline", "export"],
+      "dependencies": [
+        {"name": "vis-timeline", "url": "https://unpkg.com/vis-timeline/standalone/umd/vis-timeline-graph2d.min.js"},
+        {"name": "html2canvas", "url": "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"}
+      ],
+      "features": ["Task dependencies", "Timeline visualization", "HTML2Canvas export"],
+      "status": "working",
+      "complexity": "high"
+    },
+    {
+      "id": 5,
+      "file": "05-tool.html",
+      "name": "Heatmap Generator",
+      "description": "D3.js-powered intensity heatmaps with color-coded data matrices.",
+      "category": "data-visualization",
+      "tags": ["chart", "heatmap", "d3", "visualization", "matrix"],
+      "dependencies": [
+        {"name": "D3.js", "url": "https://d3js.org/d3.v7.min.js"}
+      ],
+      "features": ["Color-coded matrices", "D3.js rendering", "Interactive hover details"],
+      "status": "working",
+      "complexity": "high"
+    },
+    {
+      "id": 6,
+      "file": "06-tool.html",
+      "name": "JSON Formatter & Validator",
+      "description": "Beautify, minify, and validate JSON with syntax error highlighting.",
+      "category": "developer-tools",
+      "tags": ["json", "formatter", "validator", "syntax"],
+      "dependencies": [],
+      "features": ["Beautify/minify", "Syntax validation", "Error highlighting", "Copy to clipboard"],
+      "status": "working",
+      "complexity": "low"
+    },
+    {
+      "id": 7,
+      "file": "07-tool.html",
+      "name": "Color Palette Generator",
+      "description": "Generate harmonious color schemes including complementary, triadic, and analogous palettes.",
+      "category": "design",
+      "tags": ["color", "palette", "design", "harmony"],
+      "dependencies": [],
+      "features": ["Complementary colors", "Triadic schemes", "Analogous palettes", "Clipboard copy"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 8,
+      "file": "08-tool.html",
+      "name": "Markdown Live Previewer",
+      "description": "Real-time markdown rendering with a CodeMirror editor and export options.",
+      "category": "developer-tools",
+      "tags": ["markdown", "editor", "preview", "export"],
+      "dependencies": [
+        {"name": "marked.js", "url": "https://cdn.jsdelivr.net/npm/marked/marked.min.js"},
+        {"name": "CodeMirror", "url": "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"}
+      ],
+      "features": ["Real-time preview", "Syntax highlighting", "Export functionality"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 9,
+      "file": "09-tool.html",
+      "name": "RegEx Tester & Debugger",
+      "description": "Test and debug regular expressions with real-time matching and flag support.",
+      "category": "developer-tools",
+      "tags": ["regex", "testing", "debugging", "pattern-matching"],
+      "dependencies": [],
+      "features": ["Real-time matching", "Flag support", "Match highlighting", "Pattern validation"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 10,
+      "file": "10-tool.html",
+      "name": "Base64 Encoder/Decoder",
+      "description": "Encode and decode text and files to/from Base64 with drag-and-drop support.",
+      "category": "developer-tools",
+      "tags": ["base64", "encoder", "decoder", "file-conversion"],
+      "dependencies": [],
+      "features": ["Text encoding", "File encoding", "Drag-and-drop", "Dual-mode conversion"],
+      "status": "working",
+      "complexity": "low"
+    },
+    {
+      "id": 11,
+      "file": "11-tool.html",
+      "name": "QR Code Generator",
+      "description": "Generate dynamic QR codes from text with PNG download.",
+      "category": "generators",
+      "tags": ["qr-code", "generator", "export"],
+      "dependencies": [
+        {"name": "qrcode.js", "url": "https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"}
+      ],
+      "features": ["Dynamic QR generation", "Text input", "PNG download"],
+      "status": "working",
+      "complexity": "low"
+    },
+    {
+      "id": 12,
+      "file": "12-tool.html",
+      "name": "Secure Password Generator",
+      "description": "Cryptographically secure password generation with customizable length and character types.",
+      "category": "generators",
+      "tags": ["password", "security", "generator", "crypto"],
+      "dependencies": [],
+      "features": ["Crypto-secure generation", "Customizable length", "Character type selection", "Strength indicator"],
+      "status": "working",
+      "complexity": "low"
+    },
+    {
+      "id": 13,
+      "file": "13-tool.html",
+      "name": "Lorem Ipsum Generator",
+      "description": "Generate placeholder text in multiple formats with variable lengths.",
+      "category": "generators",
+      "tags": ["lorem-ipsum", "placeholder", "text", "generator"],
+      "dependencies": [],
+      "features": ["Multiple formats", "Variable length", "Copy to clipboard"],
+      "status": "working",
+      "complexity": "low"
+    },
+    {
+      "id": 14,
+      "file": "14-tool.html",
+      "name": "UUID/GUID Generator",
+      "description": "Generate v1/v4 UUIDs and GUIDs with validation and bulk generation.",
+      "category": "generators",
+      "tags": ["uuid", "guid", "generator", "validation"],
+      "dependencies": [],
+      "features": ["v1/v4 UUID generation", "GUID generation", "Validation", "Bulk generation"],
+      "status": "text-only",
+      "status_note": "File contains a text description instead of working HTML"
+    },
+    {
+      "id": 15,
+      "file": "15-tool.html",
+      "name": "CSS Gradient Generator",
+      "description": "Visual gradient editor with live preview and CSS code export.",
+      "category": "design",
+      "tags": ["css", "gradient", "design", "code-export"],
+      "dependencies": [],
+      "features": ["Visual editor", "Multiple gradient types", "Live preview", "Code export"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 16,
+      "file": "16-tool.html",
+      "name": "Pomodoro Timer",
+      "description": "Work/break interval timer with sound alerts and progress tracking.",
+      "category": "productivity",
+      "tags": ["timer", "pomodoro", "productivity", "focus"],
+      "dependencies": [],
+      "features": ["Work/break intervals", "Sound alerts", "Progress tracking", "Customizable durations"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 17,
+      "file": "17-tool.html",
+      "name": "Stopwatch & Countdown Timer",
+      "description": "Dual-mode timer with lap recording and precision timing.",
+      "category": "productivity",
+      "tags": ["timer", "stopwatch", "countdown", "lap-times"],
+      "dependencies": [],
+      "features": ["Stopwatch mode", "Countdown mode", "Lap times", "Precision timing"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 18,
+      "file": "18-tool.html",
+      "name": "Universal Unit Converter",
+      "description": "Convert between units of length, weight, temperature, and data size in real-time.",
+      "category": "calculators",
+      "tags": ["converter", "units", "measurement", "real-time"],
+      "dependencies": [],
+      "features": ["Length conversion", "Weight conversion", "Temperature conversion", "Data size conversion"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 19,
+      "file": "19-tool.html",
+      "name": "Scientific Calculator",
+      "description": "Advanced math calculator with expression evaluation powered by math.js.",
+      "category": "calculators",
+      "tags": ["calculator", "math", "scientific", "expression"],
+      "dependencies": [
+        {"name": "math.js", "url": "https://cdn.jsdelivr.net/npm/mathjs@11.8.0/lib/browser/math.js"}
+      ],
+      "features": ["Advanced functions", "Expression evaluation", "Math.js powered"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 20,
+      "file": "20-tool.html",
+      "name": "BMI & Health Calculator",
+      "description": "Calculate BMI, BMR, and get health recommendations with visual charts.",
+      "category": "calculators",
+      "tags": ["health", "bmi", "bmr", "calculator", "chart"],
+      "dependencies": [
+        {"name": "Chart.js", "url": "https://cdn.jsdelivr.net/npm/chart.js"}
+      ],
+      "features": ["BMI calculation", "BMR calculation", "Health recommendations", "Chart visualization"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 21,
+      "file": "21-tool.html",
+      "name": "Mortgage Calculator",
+      "description": "Calculate mortgage payments with amortization schedules and interactive charts.",
+      "category": "calculators",
+      "tags": ["mortgage", "finance", "calculator", "amortization"],
+      "dependencies": [
+        {"name": "Chart.js", "url": "https://cdn.jsdelivr.net/npm/chart.js"}
+      ],
+      "features": ["Payment calculations", "Amortization schedules", "Interactive charts"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 22,
+      "file": "22-tool.html",
+      "name": "Tip & Bill Splitter",
+      "description": "Calculate tips and split bills evenly among multiple people.",
+      "category": "calculators",
+      "tags": ["tip", "bill", "splitter", "calculator"],
+      "dependencies": [],
+      "features": ["Tip calculation", "Bill splitting", "Multiple people support"],
+      "status": "working",
+      "complexity": "low"
+    },
+    {
+      "id": 23,
+      "file": "23-tool.html",
+      "name": "Age Calculator",
+      "description": "Calculate exact age in years, months, and days from a birthdate.",
+      "category": "calculators",
+      "tags": ["age", "date", "calculator"],
+      "dependencies": [],
+      "features": ["Exact age calculation", "Multiple formats", "Date parsing"],
+      "status": "working",
+      "complexity": "low"
+    },
+    {
+      "id": 24,
+      "file": "24-tool.html",
+      "name": "Text Diff Checker",
+      "description": "Side-by-side text comparison with difference highlighting.",
+      "category": "developer-tools",
+      "tags": ["diff", "comparison", "text", "highlight"],
+      "dependencies": [],
+      "features": ["Side-by-side view", "Difference highlighting", "Line-by-line comparison"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 25,
+      "file": "25-tool.html",
+      "name": "Word Counter & Text Analyzer",
+      "description": "Real-time character, word, and sentence counting with reading time estimation.",
+      "category": "productivity",
+      "tags": ["word-count", "text-analysis", "reading-time"],
+      "dependencies": [],
+      "features": ["Character count", "Word count", "Sentence count", "Reading time estimation"],
+      "status": "working",
+      "complexity": "low"
+    },
+    {
+      "id": 26,
+      "file": "26-tool.html",
+      "name": "Image Compressor",
+      "description": "Client-side image compression with quality control and file size reduction.",
+      "category": "design",
+      "tags": ["image", "compression", "optimization", "file-size"],
+      "dependencies": [],
+      "features": ["Client-side compression", "Quality control", "File size display", "Before/after comparison"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 27,
+      "file": "27-tool.html",
+      "name": "ASCII Art Generator",
+      "description": "Convert images to ASCII art with adjustable resolution.",
+      "category": "generators",
+      "tags": ["ascii", "art", "image-conversion", "generator"],
+      "dependencies": [],
+      "features": ["Image to ASCII conversion", "Adjustable resolution", "Copy to clipboard"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 28,
+      "file": "28-tool.html",
+      "name": "Meme Generator",
+      "description": "Create memes with custom text overlays on images.",
+      "category": "generators",
+      "tags": ["meme", "image", "text-overlay", "generator"],
+      "dependencies": [],
+      "features": ["Image upload", "Text overlays", "Font customization"],
+      "status": "missing",
+      "status_note": "File does not exist - tool generation failed"
+    },
+    {
+      "id": 29,
+      "file": "29-tool.html",
+      "name": "Typing Speed Test",
+      "description": "Measure typing speed in WPM with accuracy scoring and timed tests.",
+      "category": "games",
+      "tags": ["typing", "speed", "test", "wpm", "accuracy"],
+      "dependencies": [],
+      "features": ["WPM calculation", "Accuracy scoring", "Timed tests"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 30,
+      "file": "30-tool.html",
+      "name": "Memory Card Game",
+      "description": "Classic card-matching memory game with multiple themes and flip animations.",
+      "category": "games",
+      "tags": ["game", "memory", "cards", "matching"],
+      "dependencies": [],
+      "features": ["Multiple themes", "Flip animations", "Score tracking", "Difficulty levels"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 31,
+      "file": "31-tool.html",
+      "name": "Snake Game",
+      "description": "Classic snake game with power-ups, score tracking, and responsive canvas.",
+      "category": "games",
+      "tags": ["game", "snake", "canvas", "arcade"],
+      "dependencies": [],
+      "features": ["Grid-based gameplay", "Power-ups", "Score tracking", "Responsive canvas"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 32,
+      "file": "32-tool.html",
+      "name": "Tic-Tac-Toe AI",
+      "description": "Tic-tac-toe game with an unbeatable AI opponent using the minimax algorithm.",
+      "category": "games",
+      "tags": ["game", "tic-tac-toe", "ai", "minimax"],
+      "dependencies": [],
+      "features": ["Minimax AI", "Unbeatable opponent", "Score tracking"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 33,
+      "file": "33-tool.html",
+      "name": "2048 Puzzle Game",
+      "description": "Sliding puzzle game with undo functionality and score tracking.",
+      "category": "games",
+      "tags": ["game", "2048", "puzzle", "sliding"],
+      "dependencies": [],
+      "features": ["Sliding tiles", "Undo functionality", "Score tracking"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 34,
+      "file": "34-tool.html",
+      "name": "Digital Drawing Board",
+      "description": "Canvas-based drawing tool with brush tools, sizes, and color selection.",
+      "category": "design",
+      "tags": ["drawing", "canvas", "art", "brush"],
+      "dependencies": [],
+      "features": ["Brush tools", "Color selection", "Size adjustment", "Canvas drawing"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 35,
+      "file": "35-tool.html",
+      "name": "Collaborative Whiteboard",
+      "description": "Virtual drawing board with shapes, text tools, and freehand drawing.",
+      "category": "productivity",
+      "tags": ["whiteboard", "drawing", "shapes", "collaboration"],
+      "dependencies": [],
+      "features": ["Shape tools", "Text tools", "Freehand drawing", "Canvas-based"],
+      "status": "working",
+      "complexity": "high"
+    },
+    {
+      "id": 36,
+      "file": "36-tool.html",
+      "name": "Code Snippet Manager",
+      "description": "Save, organize, and retrieve code snippets with syntax highlighting.",
+      "category": "developer-tools",
+      "tags": ["code", "snippets", "organizer", "syntax-highlighting"],
+      "dependencies": [],
+      "features": ["Snippet storage", "Syntax highlighting", "Search", "Copy to clipboard"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 37,
+      "file": "37-tool.html",
+      "name": "Advanced Color Picker",
+      "description": "Color picker with multiple formats (HEX, RGB, HSL), eyedropper, and color harmonies.",
+      "category": "design",
+      "tags": ["color", "picker", "hex", "rgb", "hsl"],
+      "dependencies": [],
+      "features": ["Multiple color formats", "Color harmonies", "Visual picker"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 38,
+      "file": "38-tool.html",
+      "name": "Invoice Generator",
+      "description": "Create professional invoices with line items, calculations, and PDF export.",
+      "category": "productivity",
+      "tags": ["invoice", "pdf", "finance", "business"],
+      "dependencies": [
+        {"name": "jsPDF", "url": "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"}
+      ],
+      "features": ["Line items", "Auto-calculations", "PDF export", "Professional layout"],
+      "status": "working",
+      "complexity": "high"
+    },
+    {
+      "id": 39,
+      "file": "39-tool.html",
+      "name": "Resume Builder",
+      "description": "Multi-section resume creation with templates and PDF export.",
+      "category": "productivity",
+      "tags": ["resume", "pdf", "career", "templates"],
+      "dependencies": [
+        {"name": "jsPDF", "url": "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"}
+      ],
+      "features": ["Multiple sections", "Template options", "PDF export"],
+      "status": "working",
+      "complexity": "high"
+    },
+    {
+      "id": 40,
+      "file": "40-tool.html",
+      "name": "Habit Tracker",
+      "description": "Daily habit logging with streak counting and progress visualization.",
+      "category": "productivity",
+      "tags": ["habits", "tracking", "streaks", "progress"],
+      "dependencies": [],
+      "features": ["Daily logging", "Streak counter", "Progress visualization", "LocalStorage persistence"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 41,
+      "file": "41-tool.html",
+      "name": "Kanban Board",
+      "description": "Drag-and-drop task management board with multiple columns.",
+      "category": "productivity",
+      "tags": ["kanban", "tasks", "drag-and-drop", "project-management"],
+      "dependencies": [
+        {"name": "Sortable.js", "url": "https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"}
+      ],
+      "features": ["Drag-and-drop cards", "Multiple columns", "Task management"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 42,
+      "file": "42-tool.html",
+      "name": "Expense Tracker",
+      "description": "Track expenses by category with date filtering, charts, and CSV export.",
+      "category": "productivity",
+      "tags": ["expenses", "finance", "tracking", "csv", "chart"],
+      "dependencies": [
+        {"name": "Chart.js", "url": "https://cdn.jsdelivr.net/npm/chart.js"}
+      ],
+      "features": ["Category tracking", "Date filtering", "Chart visualization", "CSV export", "Budget alerts"],
+      "status": "text-only",
+      "status_note": "File contains a text description instead of working HTML"
+    },
+    {
+      "id": 43,
+      "file": "43-tool.html",
+      "name": "Audio Visualizer",
+      "description": "Visualize audio with frequency bars and waveforms using the Web Audio API.",
+      "category": "games",
+      "tags": ["audio", "visualizer", "frequency", "waveform"],
+      "dependencies": [],
+      "features": ["Frequency bars", "Waveform display", "Web Audio API"],
+      "status": "working",
+      "complexity": "high"
+    },
+    {
+      "id": 44,
+      "file": "44-tool.html",
+      "name": "Virtual Piano",
+      "description": "Playable piano with Tone.js synthesis, keyboard input, and multiple octaves.",
+      "category": "games",
+      "tags": ["piano", "music", "synthesizer", "keyboard"],
+      "dependencies": [
+        {"name": "Tone.js", "url": "https://cdn.jsdelivr.net/npm/tone@14.7.77/build/Tone.min.js"}
+      ],
+      "features": ["Audio synthesis", "Keyboard input", "Mouse input", "Multiple octaves"],
+      "status": "working",
+      "complexity": "high"
+    },
+    {
+      "id": 45,
+      "file": "45-tool.html",
+      "name": "Metronome",
+      "description": "Precise BPM metronome with sound output and visual beat indicators.",
+      "category": "education",
+      "tags": ["metronome", "music", "bpm", "timing"],
+      "dependencies": [],
+      "features": ["BPM control", "Sound output", "Visual beats"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 46,
+      "file": "46-tool.html",
+      "name": "Interactive Periodic Table",
+      "description": "Searchable periodic table with element details and atomic properties.",
+      "category": "education",
+      "tags": ["chemistry", "periodic-table", "elements", "science"],
+      "dependencies": [],
+      "features": ["Element details", "Atomic properties", "Search functionality"],
+      "status": "working",
+      "complexity": "high"
+    },
+    {
+      "id": 47,
+      "file": "47-tool.html",
+      "name": "World Clock",
+      "description": "Display multiple time zones with meeting planner functionality.",
+      "category": "productivity",
+      "tags": ["clock", "timezone", "meeting-planner", "time"],
+      "dependencies": [],
+      "features": ["Multiple time zones", "Meeting planner", "Real-time updates"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 48,
+      "file": "48-tool.html",
+      "name": "Weather Dashboard",
+      "description": "Weather display with forecasts and temperature charts using mock data.",
+      "category": "productivity",
+      "tags": ["weather", "dashboard", "forecast", "chart"],
+      "dependencies": [
+        {"name": "Chart.js", "url": "https://cdn.jsdelivr.net/npm/chart.js"}
+      ],
+      "features": ["Weather display", "Forecasts", "Temperature charts", "Mock data"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 49,
+      "file": "49-tool.html",
+      "name": "Flashcard Maker",
+      "description": "Create study decks with spaced repetition and card flip animations.",
+      "category": "education",
+      "tags": ["flashcards", "study", "spaced-repetition", "learning"],
+      "dependencies": [],
+      "features": ["Deck creation", "Spaced repetition", "Card flipping"],
+      "status": "working",
+      "complexity": "medium"
+    },
+    {
+      "id": 50,
+      "file": "50-tool.html",
+      "name": "Quiz Maker & Taker",
+      "description": "Create and take multiple-choice quizzes with scoring and question management.",
+      "category": "education",
+      "tags": ["quiz", "assessment", "multiple-choice", "scoring"],
+      "dependencies": [],
+      "features": ["Quiz creation", "Multiple-choice", "Scoring system", "Question management"],
+      "status": "working",
+      "complexity": "medium"
+    }
+  ]
+}

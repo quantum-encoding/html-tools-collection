@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Script Organizer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        .subtitle {
+            text-align: center;
+            color: #0099cc;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid #00d9ff;
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            color: #0099cc;
+            font-size: 14px;
+        }
+        .tab:hover { background: rgba(0, 217, 255, 0.1); }
+        .tab.active {
+            background: rgba(0, 217, 255, 0.15);
+            color: #00d9ff;
+            text-shadow: 0 0 10px #00d9ff;
+            border-bottom: 2px solid transparent;
+        }
+        .tab-content {
+            display: none;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 0 15px 15px 15px;
+            border: 2px solid #00d9ff;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.3);
+        }
+        .tab-content.active { display: block; }
+
+        /* Search & Filters */
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            padding: 10px 15px;
+            border: 1px solid #00d9ff;
+            border-radius: 8px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+            font-size: 14px;
+        }
+        .search-box::placeholder { color: rgba(0, 217, 255, 0.4); }
+        .search-box:focus { outline: none; box-shadow: 0 0 15px rgba(0, 217, 255, 0.4); }
+        select {
+            padding: 10px 15px;
+            border: 1px solid #00d9ff;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #00d9ff;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        select option { background: #0f0f23; }
+
+        /* Stats bar */
+        .stats-bar {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        .stat {
+            background: rgba(0, 217, 255, 0.08);
+            border: 1px solid rgba(0, 217, 255, 0.3);
+            border-radius: 8px;
+            padding: 12px 20px;
+            text-align: center;
+            flex: 1;
+            min-width: 120px;
+        }
+        .stat-num {
+            font-size: 1.8em;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00d9ff;
+        }
+        .stat-label { font-size: 0.75em; color: #0099cc; margin-top: 4px; }
+
+        /* Tool cards */
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 15px;
+        }
+        .tool-card {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(0, 217, 255, 0.3);
+            border-radius: 10px;
+            padding: 18px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+        .tool-card:hover {
+            border-color: #00d9ff;
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        .tool-card .tool-id {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            font-size: 0.7em;
+            color: rgba(0, 217, 255, 0.4);
+        }
+        .tool-card h3 {
+            margin-bottom: 8px;
+            font-size: 1em;
+            color: #00d9ff;
+        }
+        .tool-card p {
+            font-size: 0.8em;
+            color: #0099cc;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+        .tool-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 8px;
+        }
+        .tag {
+            background: rgba(0, 217, 255, 0.1);
+            border: 1px solid rgba(0, 217, 255, 0.25);
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-size: 0.7em;
+            color: #0099cc;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 4px;
+            font-size: 0.7em;
+            font-weight: bold;
+        }
+        .status-working { background: rgba(0, 255, 100, 0.15); color: #00ff64; border: 1px solid rgba(0, 255, 100, 0.3); }
+        .status-text-only { background: rgba(255, 200, 0, 0.15); color: #ffc800; border: 1px solid rgba(255, 200, 0, 0.3); }
+        .status-missing { background: rgba(255, 50, 50, 0.15); color: #ff3232; border: 1px solid rgba(255, 50, 50, 0.3); }
+
+        /* Category view */
+        .category-section {
+            margin-bottom: 30px;
+        }
+        .category-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.2);
+        }
+        .category-header h2 {
+            font-size: 1.2em;
+            color: #00d9ff;
+            text-shadow: 0 0 10px rgba(0, 217, 255, 0.5);
+        }
+        .category-count {
+            font-size: 0.8em;
+            color: #0099cc;
+            background: rgba(0, 217, 255, 0.1);
+            padding: 2px 10px;
+            border-radius: 10px;
+        }
+
+        /* JSON viewer */
+        .json-viewer {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(0, 217, 255, 0.3);
+            border-radius: 8px;
+            padding: 20px;
+            overflow-x: auto;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .json-viewer pre {
+            color: #00d9ff;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        /* Builder form */
+        .form-group {
+            margin-bottom: 18px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #00d9ff;
+            border-radius: 6px;
+            background: rgba(0, 217, 255, 0.08);
+            color: #00d9ff;
+            font-family: inherit;
+            font-size: 0.9em;
+        }
+        .form-group textarea { min-height: 100px; resize: vertical; }
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.3);
+        }
+        .form-row {
+            display: flex;
+            gap: 15px;
+        }
+        .form-row .form-group { flex: 1; }
+
+        button {
+            padding: 10px 22px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            font-size: 0.9em;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.6);
+            transform: translateY(-1px);
+        }
+        button.secondary {
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            border: 1px solid #00d9ff;
+        }
+        button.secondary:hover {
+            background: rgba(0, 217, 255, 0.2);
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        /* Dep builder */
+        .dep-list {
+            margin-top: 8px;
+        }
+        .dep-item {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .dep-item input { flex: 1; }
+        .dep-item button {
+            padding: 6px 12px;
+            font-size: 0.8em;
+            background: rgba(255, 50, 50, 0.2);
+            color: #ff6666;
+            border: 1px solid rgba(255, 50, 50, 0.4);
+        }
+
+        /* Feature builder */
+        .feature-list { margin-top: 8px; }
+        .feature-item {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .feature-item input { flex: 1; }
+
+        /* Detail modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: linear-gradient(135deg, #0f0f23, #1a1a2e);
+            border: 2px solid #00d9ff;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 700px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 0 40px rgba(0, 217, 255, 0.5);
+            position: relative;
+        }
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: 1px solid #00d9ff;
+            color: #00d9ff;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        .modal h2 { margin-bottom: 15px; text-shadow: 0 0 15px #00d9ff; }
+        .modal .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.1);
+            font-size: 0.9em;
+        }
+        .modal .detail-label { color: #0099cc; }
+        .modal .detail-value { color: #00d9ff; text-align: right; }
+        .modal .deps-section,
+        .modal .features-section {
+            margin-top: 15px;
+        }
+        .modal .deps-section h3,
+        .modal .features-section h3 {
+            font-size: 0.95em;
+            margin-bottom: 8px;
+            color: #0099cc;
+        }
+        .modal ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        .modal li {
+            padding: 4px 0;
+            font-size: 0.85em;
+            color: #00d9ff;
+        }
+        .modal li::before {
+            content: "> ";
+            color: #0099cc;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .tools-grid { grid-template-columns: 1fr; }
+            .form-row { flex-direction: column; }
+            .controls { flex-direction: column; }
+            .stats-bar { flex-direction: column; }
+            h1 { font-size: 1.5em; }
+        }
+
+        /* Notification toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 217, 255, 0.15);
+            border: 1px solid #00d9ff;
+            color: #00d9ff;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.85em;
+            z-index: 2000;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.3);
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Script Organizer</h1>
+        <p class="subtitle">Browse, search, and generate tools for the HTML Tools Collection</p>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('browse')">Browse Tools</div>
+            <div class="tab" onclick="switchTab('categories')">By Category</div>
+            <div class="tab" onclick="switchTab('builder')">Tool Builder</div>
+            <div class="tab" onclick="switchTab('manifest')">JSON Manifest</div>
+            <div class="tab" onclick="switchTab('export')">Import / Export</div>
+        </div>
+
+        <!-- Browse Tab -->
+        <div id="tab-browse" class="tab-content active">
+            <div class="stats-bar" id="stats-bar"></div>
+            <div class="controls">
+                <input type="text" class="search-box" id="search-input" placeholder="Search tools by name, tag, or description..." oninput="filterTools()">
+                <select id="filter-category" onchange="filterTools()">
+                    <option value="">All Categories</option>
+                </select>
+                <select id="filter-status" onchange="filterTools()">
+                    <option value="">All Statuses</option>
+                    <option value="working">Working</option>
+                    <option value="text-only">Text Only</option>
+                    <option value="missing">Missing</option>
+                </select>
+                <select id="sort-by" onchange="filterTools()">
+                    <option value="id">Sort by ID</option>
+                    <option value="name">Sort by Name</option>
+                    <option value="category">Sort by Category</option>
+                    <option value="complexity">Sort by Complexity</option>
+                </select>
+            </div>
+            <div class="tools-grid" id="tools-grid"></div>
+        </div>
+
+        <!-- Categories Tab -->
+        <div id="tab-categories" class="tab-content">
+            <div id="categories-view"></div>
+        </div>
+
+        <!-- Builder Tab -->
+        <div id="tab-builder" class="tab-content">
+            <h2 style="margin-bottom: 20px; text-shadow: 0 0 10px #00d9ff;">Tool Builder</h2>
+            <p style="color: #0099cc; margin-bottom: 20px; font-size: 0.85em;">
+                Define a new tool using structured fields. The builder generates a JSON definition that matches the tool-schema.json format, ready for AI or automated pipelines to turn into a working HTML file.
+            </p>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Tool Name</label>
+                    <input type="text" id="build-name" placeholder="e.g., CSV Table Viewer">
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="build-category"></select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="build-desc" placeholder="One-sentence description of what the tool does..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Tags (comma-separated)</label>
+                <input type="text" id="build-tags" placeholder="e.g., csv, table, viewer, data">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Complexity</label>
+                    <select id="build-complexity">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Page Title (h1)</label>
+                    <input type="text" id="build-title" placeholder="e.g., CSV Table Viewer">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Dependencies</label>
+                <div class="dep-list" id="dep-list"></div>
+                <button class="secondary" onclick="addDep()" style="margin-top: 6px;">+ Add Dependency</button>
+            </div>
+
+            <div class="form-group">
+                <label>Features</label>
+                <div class="feature-list" id="feature-list"></div>
+                <button class="secondary" onclick="addFeature()" style="margin-top: 6px;">+ Add Feature</button>
+            </div>
+
+            <div class="form-group">
+                <label>Custom CSS (beyond base theme)</label>
+                <textarea id="build-css" placeholder=".custom-class { ... }"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>JavaScript Logic</label>
+                <textarea id="build-js" style="min-height: 200px;" placeholder="function doSomething() { ... }"></textarea>
+            </div>
+
+            <div class="btn-group">
+                <button onclick="generateJSON()">Generate JSON Definition</button>
+                <button class="secondary" onclick="generateHTML()">Generate HTML File</button>
+                <button class="secondary" onclick="clearBuilder()">Clear Form</button>
+            </div>
+
+            <div id="builder-output" style="margin-top: 20px;"></div>
+        </div>
+
+        <!-- Manifest Tab -->
+        <div id="tab-manifest" class="tab-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h2 style="text-shadow: 0 0 10px #00d9ff;">tools-manifest.json</h2>
+                <button onclick="copyManifest()">Copy to Clipboard</button>
+            </div>
+            <div class="json-viewer" id="manifest-viewer"><pre id="manifest-json"></pre></div>
+        </div>
+
+        <!-- Import/Export Tab -->
+        <div id="tab-export" class="tab-content">
+            <h2 style="margin-bottom: 20px; text-shadow: 0 0 10px #00d9ff;">Import / Export</h2>
+
+            <div style="margin-bottom: 30px;">
+                <h3 style="margin-bottom: 10px; color: #0099cc;">Export</h3>
+                <div class="btn-group">
+                    <button onclick="exportManifest()">Download Manifest JSON</button>
+                    <button class="secondary" onclick="exportCSV()">Download as CSV</button>
+                    <button class="secondary" onclick="exportToolList()">Download Tool List (plain text)</button>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 30px;">
+                <h3 style="margin-bottom: 10px; color: #0099cc;">Import / Merge</h3>
+                <p style="font-size: 0.85em; color: #0099cc; margin-bottom: 10px;">
+                    Load a tools-manifest.json to merge new tools into the current collection.
+                </p>
+                <input type="file" id="import-file" accept=".json" style="margin-bottom: 10px; color: #0099cc;">
+                <br>
+                <button onclick="importManifest()">Import & Merge</button>
+            </div>
+
+            <div>
+                <h3 style="margin-bottom: 10px; color: #0099cc;">Add Single Tool from JSON</h3>
+                <p style="font-size: 0.85em; color: #0099cc; margin-bottom: 10px;">
+                    Paste a tool JSON object (matching tool-schema.json) to add it to the manifest.
+                </p>
+                <textarea id="import-single" style="width: 100%; min-height: 150px; padding: 10px; border: 1px solid #00d9ff; border-radius: 6px; background: rgba(0, 217, 255, 0.08); color: #00d9ff; font-family: inherit; font-size: 0.85em;" placeholder='{"name": "My Tool", "description": "...", "category": "developer-tools", ...}'></textarea>
+                <div class="btn-group">
+                    <button onclick="addSingleTool()">Add Tool to Manifest</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+        <div class="modal" id="modal-content"></div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ── State ──
+        let manifest = null;
+
+        // ── Default manifest (embedded) ──
+        const DEFAULT_MANIFEST = {
+            schema_version: "1.0",
+            collection: {
+                name: "HTML Tools Collection",
+                description: "A collection of self-contained, single-file HTML tools with a consistent cyberpunk aesthetic theme.",
+                total_tools: 50
+            },
+            categories: [
+                { id: "data-visualization", name: "Data Visualization", description: "Charts, graphs, and visual data representations" },
+                { id: "developer-tools", name: "Developer Tools", description: "Coding, formatting, and debugging utilities" },
+                { id: "design", name: "Design Tools", description: "Colors, gradients, images, and visual design" },
+                { id: "generators", name: "Generators", description: "Content generation: QR codes, text, UUIDs, art" },
+                { id: "productivity", name: "Productivity", description: "Task management, timers, documents, workflows" },
+                { id: "games", name: "Games & Entertainment", description: "Games, music tools, entertainment" },
+                { id: "calculators", name: "Calculators & Converters", description: "Math, units, computation" },
+                { id: "education", name: "Educational Tools", description: "Learning aids, references, study helpers" }
+            ],
+            tools: []
+        };
+
+        // ── Init ──
+        async function init() {
+            try {
+                const resp = await fetch('tools-manifest.json');
+                if (!resp.ok) throw new Error('Could not load manifest');
+                manifest = await resp.json();
+            } catch (e) {
+                console.warn('Loading embedded fallback manifest:', e.message);
+                manifest = DEFAULT_MANIFEST;
+            }
+            populateFilters();
+            renderStats();
+            filterTools();
+            renderCategories();
+            renderManifest();
+            populateBuilderCategories();
+        }
+
+        // ── Tab switching ──
+        function switchTab(name) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('tab-' + name).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // ── Stats ──
+        function renderStats() {
+            const tools = manifest.tools;
+            const working = tools.filter(t => t.status === 'working').length;
+            const broken = tools.filter(t => t.status !== 'working').length;
+            const cats = new Set(tools.map(t => t.category)).size;
+            const deps = new Set(tools.flatMap(t => (t.dependencies || []).map(d => d.name))).size;
+
+            document.getElementById('stats-bar').innerHTML = `
+                <div class="stat"><div class="stat-num">${tools.length}</div><div class="stat-label">Total Tools</div></div>
+                <div class="stat"><div class="stat-num">${working}</div><div class="stat-label">Working</div></div>
+                <div class="stat"><div class="stat-num">${broken}</div><div class="stat-label">Needs Work</div></div>
+                <div class="stat"><div class="stat-num">${cats}</div><div class="stat-label">Categories</div></div>
+                <div class="stat"><div class="stat-num">${deps}</div><div class="stat-label">Libraries Used</div></div>
+            `;
+        }
+
+        // ── Filters ──
+        function populateFilters() {
+            const sel = document.getElementById('filter-category');
+            sel.innerHTML = '<option value="">All Categories</option>';
+            manifest.categories.forEach(c => {
+                sel.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+            });
+        }
+
+        function filterTools() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            const cat = document.getElementById('filter-category').value;
+            const status = document.getElementById('filter-status').value;
+            const sortBy = document.getElementById('sort-by').value;
+
+            let tools = manifest.tools.filter(t => {
+                if (cat && t.category !== cat) return false;
+                if (status && t.status !== status) return false;
+                if (query) {
+                    const haystack = [t.name, t.description, ...(t.tags || []), t.category].join(' ').toLowerCase();
+                    return haystack.includes(query);
+                }
+                return true;
+            });
+
+            const complexityOrder = { low: 1, medium: 2, high: 3 };
+            tools.sort((a, b) => {
+                if (sortBy === 'name') return a.name.localeCompare(b.name);
+                if (sortBy === 'category') return a.category.localeCompare(b.category) || a.id - b.id;
+                if (sortBy === 'complexity') return (complexityOrder[a.complexity] || 2) - (complexityOrder[b.complexity] || 2);
+                return a.id - b.id;
+            });
+
+            renderToolsGrid(tools);
+        }
+
+        function renderToolsGrid(tools) {
+            const grid = document.getElementById('tools-grid');
+            if (tools.length === 0) {
+                grid.innerHTML = '<p style="color: #0099cc; grid-column: 1/-1; text-align: center; padding: 40px;">No tools match your search.</p>';
+                return;
+            }
+            grid.innerHTML = tools.map(t => `
+                <div class="tool-card" onclick="showDetail(${t.id})">
+                    <span class="tool-id">#${String(t.id).padStart(2, '0')}</span>
+                    <h3>${escHtml(t.name)}</h3>
+                    <p>${escHtml(t.description)}</p>
+                    <div class="tool-tags">
+                        ${(t.tags || []).slice(0, 5).map(tag => `<span class="tag">${escHtml(tag)}</span>`).join('')}
+                    </div>
+                    <span class="status-badge status-${t.status}">${t.status.replace('-', ' ')}</span>
+                </div>
+            `).join('');
+        }
+
+        // ── Categories view ──
+        function renderCategories() {
+            const container = document.getElementById('categories-view');
+            container.innerHTML = manifest.categories.map(cat => {
+                const tools = manifest.tools.filter(t => t.category === cat.id);
+                if (tools.length === 0) return '';
+                return `
+                    <div class="category-section">
+                        <div class="category-header">
+                            <h2>${escHtml(cat.name)}</h2>
+                            <span class="category-count">${tools.length} tools</span>
+                        </div>
+                        <div class="tools-grid">
+                            ${tools.map(t => `
+                                <div class="tool-card" onclick="showDetail(${t.id})">
+                                    <span class="tool-id">#${String(t.id).padStart(2, '0')}</span>
+                                    <h3>${escHtml(t.name)}</h3>
+                                    <p>${escHtml(t.description)}</p>
+                                    <span class="status-badge status-${t.status}">${t.status.replace('-', ' ')}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ── Detail modal ──
+        function showDetail(id) {
+            const t = manifest.tools.find(x => x.id === id);
+            if (!t) return;
+            const cat = manifest.categories.find(c => c.id === t.category);
+            const modal = document.getElementById('modal-content');
+            modal.innerHTML = `
+                <button class="modal-close" onclick="document.getElementById('modal-overlay').classList.remove('active')">x</button>
+                <h2>${escHtml(t.name)}</h2>
+                <div class="detail-row"><span class="detail-label">File</span><span class="detail-value">${escHtml(t.file)}</span></div>
+                <div class="detail-row"><span class="detail-label">Category</span><span class="detail-value">${escHtml(cat ? cat.name : t.category)}</span></div>
+                <div class="detail-row"><span class="detail-label">Status</span><span class="detail-value"><span class="status-badge status-${t.status}">${t.status.replace('-', ' ')}</span></span></div>
+                ${t.complexity ? `<div class="detail-row"><span class="detail-label">Complexity</span><span class="detail-value">${t.complexity}</span></div>` : ''}
+                ${t.status_note ? `<div class="detail-row"><span class="detail-label">Note</span><span class="detail-value">${escHtml(t.status_note)}</span></div>` : ''}
+                <div style="margin-top: 12px; color: #0099cc; font-size: 0.9em;">${escHtml(t.description)}</div>
+                <div class="tool-tags" style="margin-top: 12px;">
+                    ${(t.tags || []).map(tag => `<span class="tag">${escHtml(tag)}</span>`).join('')}
+                </div>
+                ${t.dependencies && t.dependencies.length > 0 ? `
+                    <div class="deps-section">
+                        <h3>Dependencies</h3>
+                        <ul>${t.dependencies.map(d => `<li>${escHtml(d.name)}</li>`).join('')}</ul>
+                    </div>
+                ` : ''}
+                ${t.features && t.features.length > 0 ? `
+                    <div class="features-section">
+                        <h3>Features</h3>
+                        <ul>${t.features.map(f => `<li>${escHtml(f)}</li>`).join('')}</ul>
+                    </div>
+                ` : ''}
+                ${t.status === 'working' ? `
+                    <div class="btn-group" style="margin-top: 20px;">
+                        <button onclick="window.open('${escHtml(t.file)}', '_blank')">Open Tool</button>
+                        <button class="secondary" onclick="copyToolJSON(${t.id})">Copy as JSON</button>
+                    </div>
+                ` : ''}
+            `;
+            document.getElementById('modal-overlay').classList.add('active');
+        }
+
+        function closeModal(e) {
+            if (e.target === document.getElementById('modal-overlay')) {
+                document.getElementById('modal-overlay').classList.remove('active');
+            }
+        }
+
+        // ── Manifest viewer ──
+        function renderManifest() {
+            document.getElementById('manifest-json').textContent = JSON.stringify(manifest, null, 2);
+        }
+
+        function copyManifest() {
+            navigator.clipboard.writeText(JSON.stringify(manifest, null, 2));
+            showToast('Manifest copied to clipboard');
+        }
+
+        function copyToolJSON(id) {
+            const t = manifest.tools.find(x => x.id === id);
+            if (t) {
+                navigator.clipboard.writeText(JSON.stringify(t, null, 2));
+                showToast('Tool JSON copied to clipboard');
+            }
+        }
+
+        // ── Builder ──
+        function populateBuilderCategories() {
+            const sel = document.getElementById('build-category');
+            sel.innerHTML = manifest.categories.map(c =>
+                `<option value="${c.id}">${c.name}</option>`
+            ).join('');
+        }
+
+        function addDep() {
+            const list = document.getElementById('dep-list');
+            const i = list.children.length;
+            const div = document.createElement('div');
+            div.className = 'dep-item';
+            div.innerHTML = `
+                <input type="text" placeholder="Library name" class="dep-name">
+                <input type="text" placeholder="CDN URL" class="dep-url">
+                <button onclick="this.parentElement.remove()">x</button>
+            `;
+            list.appendChild(div);
+        }
+
+        function addFeature() {
+            const list = document.getElementById('feature-list');
+            const div = document.createElement('div');
+            div.className = 'feature-item';
+            div.innerHTML = `
+                <input type="text" placeholder="Feature description" class="feature-text">
+                <button onclick="this.parentElement.remove()" style="background: rgba(255,50,50,0.2); color: #ff6666; border: 1px solid rgba(255,50,50,0.4);">x</button>
+            `;
+            list.appendChild(div);
+        }
+
+        function gatherBuilderData() {
+            const name = document.getElementById('build-name').value.trim();
+            const category = document.getElementById('build-category').value;
+            const desc = document.getElementById('build-desc').value.trim();
+            const tags = document.getElementById('build-tags').value.split(',').map(s => s.trim()).filter(Boolean);
+            const complexity = document.getElementById('build-complexity').value;
+            const title = document.getElementById('build-title').value.trim() || name;
+            const customCSS = document.getElementById('build-css').value;
+            const jsLogic = document.getElementById('build-js').value;
+
+            const deps = [...document.querySelectorAll('#dep-list .dep-item')].map(el => ({
+                name: el.querySelector('.dep-name').value.trim(),
+                url: el.querySelector('.dep-url').value.trim()
+            })).filter(d => d.name && d.url);
+
+            const features = [...document.querySelectorAll('#feature-list .feature-text')].map(el => el.value.trim()).filter(Boolean);
+
+            return { name, category, desc, tags, complexity, title, customCSS, jsLogic, deps, features };
+        }
+
+        function generateJSON() {
+            const d = gatherBuilderData();
+            if (!d.name) { showToast('Tool name is required'); return; }
+
+            const toolDef = {
+                name: d.name,
+                description: d.desc,
+                category: d.category,
+                tags: d.tags,
+                dependencies: d.deps,
+                features: d.features,
+                complexity: d.complexity,
+                html_sections: {
+                    title: d.title,
+                    custom_css: d.customCSS || "",
+                    javascript_logic: d.jsLogic || ""
+                }
+            };
+
+            const json = JSON.stringify(toolDef, null, 2);
+            const output = document.getElementById('builder-output');
+            output.innerHTML = `
+                <h3 style="margin-bottom: 10px; color: #0099cc;">Generated JSON (tool-schema.json format)</h3>
+                <div class="json-viewer"><pre>${escHtml(json)}</pre></div>
+                <div class="btn-group">
+                    <button onclick="navigator.clipboard.writeText(${escAttr(JSON.stringify(json))});showToast('Copied!')">Copy JSON</button>
+                    <button class="secondary" onclick="downloadText('${escAttr(d.name.toLowerCase().replace(/\s+/g, '-'))}.json', ${escAttr(JSON.stringify(json))})">Download JSON</button>
+                </div>
+            `;
+            showToast('JSON definition generated');
+        }
+
+        function generateHTML() {
+            const d = gatherBuilderData();
+            if (!d.name) { showToast('Tool name is required'); return; }
+
+            const depScripts = d.deps.map(dep => `    <script src="${dep.url}"><\/script>`).join('\n');
+
+            const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${d.title}</title>
+${depScripts}
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00d9ff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            border: 2px solid #00d9ff;
+        }
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            text-shadow: 0 0 20px #00d9ff;
+            margin-bottom: 30px;
+        }
+        input, select, textarea {
+            padding: 10px;
+            border: 1px solid #00d9ff;
+            border-radius: 5px;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            font-family: inherit;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #00d9ff, #0099cc);
+            color: #0f0f23;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+${d.customCSS ? '        ' + d.customCSS.split('\n').join('\n        ') : '        /* Add custom styles here */'}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>${d.title}</h1>
+        <!-- Add your UI elements here -->
+    </div>
+    <script>
+${d.jsLogic || '        // Add your JavaScript logic here'}
+    <\/script>
+</body>
+</html>`;
+
+            const output = document.getElementById('builder-output');
+            output.innerHTML = `
+                <h3 style="margin-bottom: 10px; color: #0099cc;">Generated HTML</h3>
+                <div class="json-viewer"><pre>${escHtml(html)}</pre></div>
+                <div class="btn-group">
+                    <button onclick="navigator.clipboard.writeText(document.getElementById('gen-html-src').textContent);showToast('Copied!')">Copy HTML</button>
+                    <button class="secondary" onclick="downloadText('${escAttr(d.name.toLowerCase().replace(/\s+/g, '-'))}.html', document.getElementById('gen-html-src').textContent)">Download HTML</button>
+                </div>
+                <textarea id="gen-html-src" style="display:none;">${escHtml(html)}</textarea>
+            `;
+            showToast('HTML file generated');
+        }
+
+        function clearBuilder() {
+            ['build-name','build-desc','build-tags','build-title','build-css','build-js'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+            document.getElementById('dep-list').innerHTML = '';
+            document.getElementById('feature-list').innerHTML = '';
+            document.getElementById('builder-output').innerHTML = '';
+            showToast('Form cleared');
+        }
+
+        // ── Export ──
+        function exportManifest() {
+            downloadText('tools-manifest.json', JSON.stringify(manifest, null, 2));
+            showToast('Manifest downloaded');
+        }
+
+        function exportCSV() {
+            const headers = ['ID','File','Name','Description','Category','Tags','Status','Complexity','Dependencies'];
+            const rows = manifest.tools.map(t => [
+                t.id,
+                t.file,
+                `"${t.name}"`,
+                `"${t.description.replace(/"/g, '""')}"`,
+                t.category,
+                `"${(t.tags || []).join(', ')}"`,
+                t.status,
+                t.complexity || '',
+                `"${(t.dependencies || []).map(d => d.name).join(', ')}"`
+            ]);
+            const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            downloadText('tools-collection.csv', csv);
+            showToast('CSV downloaded');
+        }
+
+        function exportToolList() {
+            const lines = manifest.tools.map(t =>
+                `${String(t.id).padStart(2, '0')}. ${t.name} [${t.status}] - ${t.description}`
+            );
+            downloadText('tool-list.txt', lines.join('\n'));
+            showToast('Tool list downloaded');
+        }
+
+        // ── Import ──
+        function importManifest() {
+            const file = document.getElementById('import-file').files[0];
+            if (!file) { showToast('Select a JSON file first'); return; }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!imported.tools || !Array.isArray(imported.tools)) {
+                        showToast('Invalid manifest: no tools array found');
+                        return;
+                    }
+                    const existingIds = new Set(manifest.tools.map(t => t.id));
+                    let added = 0;
+                    imported.tools.forEach(t => {
+                        if (!existingIds.has(t.id)) {
+                            manifest.tools.push(t);
+                            added++;
+                        }
+                    });
+                    if (imported.categories) {
+                        const existingCats = new Set(manifest.categories.map(c => c.id));
+                        imported.categories.forEach(c => {
+                            if (!existingCats.has(c.id)) manifest.categories.push(c);
+                        });
+                    }
+                    manifest.tools.sort((a, b) => a.id - b.id);
+                    refreshAll();
+                    showToast(`Merged ${added} new tool(s)`);
+                } catch (err) {
+                    showToast('Error parsing JSON: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function addSingleTool() {
+            const text = document.getElementById('import-single').value.trim();
+            if (!text) { showToast('Paste a tool JSON object first'); return; }
+            try {
+                const tool = JSON.parse(text);
+                if (!tool.name) { showToast('Tool must have a name'); return; }
+                const maxId = Math.max(0, ...manifest.tools.map(t => t.id));
+                tool.id = tool.id || maxId + 1;
+                tool.file = tool.file || `${String(tool.id).padStart(2, '0')}-tool.html`;
+                tool.status = tool.status || 'working';
+                tool.tags = tool.tags || [];
+                tool.dependencies = tool.dependencies || [];
+                tool.features = tool.features || [];
+                manifest.tools.push(tool);
+                manifest.tools.sort((a, b) => a.id - b.id);
+                refreshAll();
+                showToast(`Added "${tool.name}" as #${tool.id}`);
+                document.getElementById('import-single').value = '';
+            } catch (err) {
+                showToast('Invalid JSON: ' + err.message);
+            }
+        }
+
+        // ── Refresh all views ──
+        function refreshAll() {
+            renderStats();
+            populateFilters();
+            filterTools();
+            renderCategories();
+            renderManifest();
+        }
+
+        // ── Utilities ──
+        function escHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str || '';
+            return div.innerHTML;
+        }
+
+        function escAttr(str) {
+            return str.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        function downloadText(filename, content) {
+            const blob = new Blob([content], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+
+        // ── Keyboard shortcut ──
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                document.getElementById('modal-overlay').classList.remove('active');
+            }
+        });
+
+        // ── Start ──
+        init();
+    </script>
+</body>
+</html>
